@@ -1,0 +1,169 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use rusqlite::{params, Connection};
+use serde_json::Value;
+use std::sync::Mutex;
+use std::{fs, path::PathBuf, process::Command};
+use tauri::{Manager, State};
+
+/// One open SQLite connection for the whole app, so every autosave is a single fast write.
+struct Db(Mutex<Connection>);
+
+fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let db = Connection::open(dir.join("folio.sqlite3")).map_err(|e| e.to_string())?;
+    // WAL keeps writes fast; FULL sync makes every commit durable if power is cut.
+    db.execute_batch(
+        "PRAGMA journal_mode=WAL;
+         PRAGMA synchronous=FULL;
+         PRAGMA busy_timeout=3000;
+         CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS folders (id TEXT PRIMARY KEY, data TEXT NOT NULL);",
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(db)
+}
+
+#[tauri::command]
+fn list_projects(db: State<Db>) -> Result<Vec<Value>, String> {
+    let db = db.0.lock().map_err(|e| e.to_string())?;
+    let mut stmt = db.prepare("SELECT data FROM projects").map_err(|e| e.to_string())?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0)).map_err(|e| e.to_string())?;
+    rows.map(|r| serde_json::from_str(&r.map_err(|e| e.to_string())?).map_err(|e| e.to_string())).collect()
+}
+
+#[tauri::command]
+fn save_project(db: State<Db>, project: Value) -> Result<(), String> {
+    let id = project["id"].as_str().ok_or("Missing project ID")?;
+    db.0.lock()
+        .map_err(|e| e.to_string())?
+        .execute("INSERT INTO projects(id,data) VALUES (?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data", params![id, project.to_string()])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn delete_project(db: State<Db>, id: String) -> Result<(), String> {
+    db.0.lock()
+        .map_err(|e| e.to_string())?
+        .execute("DELETE FROM projects WHERE id=?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn list_folders(db: State<Db>) -> Result<Vec<Value>, String> {
+    let db = db.0.lock().map_err(|e| e.to_string())?;
+    let mut stmt = db.prepare("SELECT data FROM folders").map_err(|e| e.to_string())?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0)).map_err(|e| e.to_string())?;
+    rows.map(|r| serde_json::from_str(&r.map_err(|e| e.to_string())?).map_err(|e| e.to_string())).collect()
+}
+
+#[tauri::command]
+fn save_folder(db: State<Db>, folder: Value) -> Result<(), String> {
+    let id = folder["id"].as_str().ok_or("Missing folder ID")?;
+    let db = db.0.lock().map_err(|e| e.to_string())?;
+    let mut parent = folder["parentId"].as_str().map(str::to_owned);
+    let mut seen = std::collections::HashSet::new();
+    while let Some(current) = parent {
+        if current == id || !seen.insert(current.clone()) { return Err("Invalid folder hierarchy".into()); }
+        let data: String = db.query_row("SELECT data FROM folders WHERE id=?1", params![current], |r| r.get(0)).map_err(|e| e.to_string())?;
+        let value: Value = serde_json::from_str(&data).map_err(|e| e.to_string())?;
+        parent = value["parentId"].as_str().map(str::to_owned);
+    }
+    db.execute("INSERT INTO folders(id,data) VALUES (?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data", params![id, folder.to_string()]).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn delete_folder(db: State<Db>, id: String) -> Result<(), String> {
+    let mut db = db.0.lock().map_err(|e| e.to_string())?;
+    let tx = db.transaction().map_err(|e| e.to_string())?;
+    let data: String = tx.query_row("SELECT data FROM folders WHERE id=?1", params![id], |r| r.get(0)).map_err(|e| e.to_string())?;
+    let folder: Value = serde_json::from_str(&data).map_err(|e| e.to_string())?;
+    let parent = folder["parentId"].clone();
+    for (table, key) in [("folders", "parentId"), ("projects", "folderId")] {
+        let query = format!("SELECT id,data FROM {}", table);
+        let records: Vec<(String, String)> = {
+            let mut stmt = tx.prepare(&query).map_err(|e| e.to_string())?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| e.to_string())?;
+            rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?
+        };
+        for (child_id, raw) in records {
+            let mut value: Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+            if value[key].as_str() == Some(id.as_str()) {
+                value[key] = parent.clone();
+                tx.execute(&format!("UPDATE {} SET data=?1 WHERE id=?2", table), params![value.to_string(), child_id]).map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    tx.execute("DELETE FROM folders WHERE id=?1", params![id]).map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())
+}
+
+fn compiler() -> Result<PathBuf, String> {
+    let name = if cfg!(windows) { "typst.exe" } else { "typst" };
+    let path = std::env::current_exe().map_err(|e| e.to_string())?.parent().ok_or("Missing executable directory")?.join(name);
+    if path.exists() { Ok(path) } else { Err("Typst compiler is missing. Run bun run setup first.".into()) }
+}
+
+#[tauri::command]
+async fn render_pdf(app: tauri::AppHandle, source: String, logo: Option<Vec<u8>>, images: Option<Vec<Value>>) -> Result<Vec<u8>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+        let input = dir.path().join("document.typ");
+        let output = dir.path().join("document.pdf");
+        fs::write(&input, source).map_err(|e| e.to_string())?;
+        if let Some(bytes) = logo {
+            if bytes.len() > 5_000_000 { return Err("Logo is too large".into()); }
+            fs::write(dir.path().join("logo.png"), bytes).map_err(|e| e.to_string())?;
+        }
+        if let Some(list) = images {
+            for image in list {
+                let name = image["name"].as_str().ok_or("Invalid image name")?;
+                if name.is_empty() || name.len() > 60 || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_') {
+                    return Err("Invalid image name".into());
+                }
+                let data: Vec<u8> = image["bytes"].as_array().ok_or("Invalid image data")?.iter().filter_map(|v| v.as_u64()).map(|v| v as u8).collect();
+                if data.len() > 8_000_000 { return Err("Image is too large".into()); }
+                fs::write(dir.path().join(name), data).map_err(|e| e.to_string())?;
+            }
+        }
+        let bundled_fonts = app.path().resource_dir().map_err(|e| e.to_string())?.join("fonts");
+        let fonts = if bundled_fonts.is_dir() { bundled_fonts } else {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fonts")
+        };
+        let result = Command::new(compiler()?).arg("compile").arg("--font-path").arg(fonts)
+            .arg(&input).arg(&output).output().map_err(|e| e.to_string())?;
+        if !result.status.success() { return Err(String::from_utf8_lossy(&result.stderr).into_owned()); }
+        fs::read(output).map_err(|e| e.to_string())
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn write_pdf(path: String, bytes: Vec<u8>) -> Result<(), String> {
+    fs::write(path, bytes).map_err(|e| e.to_string())
+}
+
+fn main() {
+    tauri::Builder::default().plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let db = database(app.handle()).map_err(std::io::Error::other)?;
+            app.manage(Db(Mutex::new(db)));
+            if let Some(window) = app.get_webview_window("main") {
+                if let Some(monitor) = window.current_monitor()? {
+                    let scale = monitor.scale_factor();
+                    let size = monitor.size();
+                    let width = ((size.width as f64 / scale) * 0.85).clamp(960.0, 1620.0);
+                    let height = ((size.height as f64 / scale) * 0.84).clamp(600.0, 920.0);
+                    window.set_size(tauri::LogicalSize::new(width, height))?;
+                    window.center()?;
+                }
+                // The window starts hidden so the user only sees the final size.
+                window.show()?;
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![list_projects, save_project, delete_project, list_folders, save_folder, delete_folder, render_pdf, write_pdf])
+        .run(tauri::generate_context!()).expect("error running Ply");
+}
