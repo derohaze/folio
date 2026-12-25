@@ -180,8 +180,8 @@ jobs:
             if ($tag -ne "v$version") { throw 'Tag must match brand.json version' }
           } else {
             git fetch --tags --force origin | Out-Null
-            git rev-parse -q --verify "refs/tags/$tag" | Out-Null
-            if ($LASTEXITCODE -eq 0) {
+            $existing = git tag --list $tag
+            if ($existing) {
               $tagCommit = (git rev-list -n 1 "refs/tags/$tag").Trim()
               if ($tagCommit -ne $env:GITHUB_SHA) { $tag = "v$version-build.$env:GITHUB_RUN_NUMBER" }
             }
