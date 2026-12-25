@@ -189,7 +189,7 @@ export function ColorField({value, onChange, label}: {value: string; onChange: (
           </span>
         </div>
         <div className="cp-row">
-          {hasEyeDropper && <button type="button" className="cp-dropper" aria-label={t('Pick a color from the screen')} title={t('Pick a color from the screen')}
+          {hasEyeDropper && <button type="button" className="cp-dropper" aria-label={t('Pick a color from the screen')} data-tip={t('Pick a color from the screen')}
             onClick={() => { void pickFromScreen(); }}><Pipette size={16}/></button>}
           <div ref={hueRef} className="cp-hue" role="slider" tabIndex={0} aria-label={t('Hue')}
             aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(hsv.h)} aria-valuetext={`${Math.round(hsv.h)}°`}
@@ -216,7 +216,7 @@ export function ColorField({value, onChange, label}: {value: string; onChange: (
           </label>
           <div className="cp-presets" role="group" aria-label={t('Color presets')}>
             {presets.map(color => <button type="button" key={color} style={{background: color}}
-              aria-label={color} aria-pressed={value.toLowerCase() === color} title={color}
+              aria-label={color} aria-pressed={value.toLowerCase() === color} data-tip={color}
               onClick={() => onChange(color)}/>)}
           </div>
         </div>

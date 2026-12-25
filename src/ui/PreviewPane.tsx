@@ -269,8 +269,8 @@ export function PreviewPane({ data, loading, error, active, expanded, hasCover, 
         aria-label={t(expanded ? 'Show beside editor' : 'Reading view')}>
         {expanded ? <Panel/> : <Expand/>}<span>{t(expanded ? 'Show beside editor' : 'Reading view')}</span>
       </button>
-      <button className="icon-btn" title={t('Refresh preview')} aria-label={t('Refresh preview')} onClick={onRefresh}><Refresh/></button>
-      <button className="icon-btn" title={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
+      <button className="icon-btn" data-tip={t('Refresh preview')} aria-label={t('Refresh preview')} onClick={onRefresh}><Refresh/></button>
+      <button className="icon-btn" data-tip={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
     </div></div>}
     {onTemplateChange && <div className="preview-template" dir={dir}>
       <span>{t('Template')}</span>
@@ -286,9 +286,9 @@ export function PreviewPane({ data, loading, error, active, expanded, hasCover, 
       {hasCover && doc && doc.numPages > 1 && page === 1 && <>
         <button className="preview-content-link" onClick={() => go(2)}>{t('Go to content')}</button><span className="divider"/>
       </>}
-      <button className="icon-btn" aria-label={t('Zoom out')} title={t('Zoom out')} disabled={zoom <= .75} onClick={() => changeZoom(Math.max(.75, zoom - .25))}><ZoomOut/></button>
+      <button className="icon-btn" aria-label={t('Zoom out')} data-tip={t('Zoom out')} disabled={zoom <= .75} onClick={() => changeZoom(Math.max(.75, zoom - .25))}><ZoomOut/></button>
       <span className="zoom-value">{Math.round(zoom * 100)}%</span>
-      <button className="icon-btn" aria-label={t('Zoom in')} title={t('Zoom in')} disabled={zoom >= 3} onClick={() => changeZoom(Math.min(3, zoom + .25))}><ZoomIn/></button>
+      <button className="icon-btn" aria-label={t('Zoom in')} data-tip={t('Zoom in')} disabled={zoom >= 3} onClick={() => changeZoom(Math.min(3, zoom + .25))}><ZoomIn/></button>
       <button className="preview-fit" onClick={() => changeZoom(1)}>{t(standalone ? 'Fit page' : 'Fit width')}</button>
       <span className="preview-pan-hint" dir="auto">{t('Drag to pan')}</span>
     </div>

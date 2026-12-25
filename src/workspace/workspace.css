@@ -69,6 +69,16 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
 .workspace-sidebar.is-collapsed { flex-basis: 0; width: 0; }
 .workspace-sidebar-inner { width: var(--sidebar-width); height: 100%; display: flex; flex-direction: column; min-height: 0; opacity: 1; }
 .workspace-sidebar.is-collapsed .workspace-sidebar-inner { opacity: 0; pointer-events: none; }
+.chat-sidebar { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 5px 7px 10px; }
+.chat-sidebar-header { display: flex; align-items: center; justify-content: space-between; min-height: 34px; gap: 4px; }
+.chat-sidebar-new { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 7px; border-radius: 7px; color: var(--folio-text); font-size: 13px; font-weight: 500; text-align: start; }
+.chat-sidebar-new svg { flex: none; color: var(--folio-secondary); }
+.chat-sidebar-new:hover, .chat-sidebar-item:hover { background: var(--folio-hover); }
+.chat-sidebar-history { overflow-y: auto; min-height: 0; margin-top: 15px; }
+.chat-sidebar-label { padding: 5px 8px; color: var(--folio-muted); font-size: 11px; text-align: left; }
+.chat-sidebar-item { display: flex; align-items: center; width: 100%; min-height: 30px; padding: 5px 8px; border-radius: 6px; color: var(--folio-secondary); font-size: 12px; text-align: left; }
+.chat-sidebar-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.chat-sidebar-item.selected { color: var(--folio-text); background: var(--folio-selected); }
 .sidebar-toggle { width: 28px; height: 28px; flex: none; display: grid; place-items: center; color: var(--folio-secondary); background: transparent; border: 0; box-shadow: none; }
 .sidebar-toggle:hover { color: var(--folio-text); background: transparent; box-shadow: none; }
 .sidebar-toggle:focus-visible { outline: 1px solid var(--folio-secondary); outline-offset: 1px; border-radius: 4px; }
@@ -430,10 +440,6 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
 .switch.on .switch-thumb { transform: translateX(16px); background: #18181b; }
 .check-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cover-card .cover-show { justify-content: space-between; padding-top: 2px; }
-
-/* Dark tooltip that follows the app theme, replaces the white native browser tooltip */
-[data-tip] { position: relative; }
-[data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); z-index: 80; padding: 4px 8px; border: 1px solid #3a3a42; border-radius: 7px; background: #232326; color: #e6e6ec; font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap; box-shadow: 0 8px 22px #000a; pointer-events: none; }
 
 /* One button and dialog style for the whole app */
 .primary { background: var(--brand-primary); border-color: var(--brand-primary); color: #18181b; }

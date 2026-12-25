@@ -205,7 +205,7 @@ export function ExcelEditor({ project, onChangeWorkbook }: { project: { title: s
         {sheet.images && sheet.images.length > 0 && <div className="xl-sheet-images xl-grid-images">
           {sheet.images.map(image => <div className="xl-image-card" key={image.id}>
             <img src={image.src} alt="" style={{width: image.width, height: image.height}}/>
-            <button className="xl-image-remove" title={t('Remove image')} aria-label={t('Remove image')}
+            <button className="xl-image-remove" data-tip={t('Remove image')} aria-label={t('Remove image')}
               onClick={() => removeImage(image.id)}><Trash2 size={13}/></button>
           </div>)}
         </div>}

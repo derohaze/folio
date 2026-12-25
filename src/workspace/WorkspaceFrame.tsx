@@ -16,6 +16,7 @@ import { canMoveFolder, type FolderItem, type ItemRef } from '../ui/WorkspaceSid
 import { projectKind, type DocumentProject } from '../templates/report';
 import folioIcon from '../assets/folio-icon.png';
 import { brand } from '../brand';
+import { ChatSidebar } from '../chat/ChatSidebar';
 
 export type ItemAction = 'rename'|'duplicate'|'favorite'|'trash'|'restore'|'delete'|'tags'|'move';
 export type WorkspaceActions = {
@@ -24,7 +25,8 @@ export type WorkspaceActions = {
   settings: () => void; help: () => void; open: (id: string) => void;
 };
 const navItems: {section: Section; label: string; Icon: typeof Home}[] = [
-  {section:'home', label:'Home', Icon:Home}, {section:'templates', label:'Templates', Icon:LayoutTemplate},
+  {section:'home', label:'Home', Icon:Home}, {section:'documents', label:'Documents', Icon:Folder},
+  {section:'templates', label:'Templates', Icon:LayoutTemplate},
   {section:'favorites', label:'Favorites', Icon:Star}, {section:'recent', label:'Recent', Icon:Clock3},
   {section:'trash', label:'Trash', Icon:Trash2}
 ];
@@ -118,7 +120,7 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
   }, [s.sidebarCollapsed]);
   const sidebarToggle = <button ref={sidebarToggleRef} className="sidebar-toggle" onClick={toggleSidebar}
     aria-controls="workspace-sidebar" aria-expanded={!s.sidebarCollapsed}
-    title={t(s.sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar')} aria-label={t(s.sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar')}>
+    data-tip={t(s.sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar')} aria-label={t(s.sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar')}>
     <HugeiconsIcon icon={SidebarLeftIcon} size={17} strokeWidth={1.6} aria-hidden="true"/>
   </button>;
   const workspace = s.workspaces.find(w => w.id === s.workspaceId) || s.workspaces[0];
@@ -154,14 +156,14 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
   }, [childrenByParent, s.expanded]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (s.section !== 'home' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (s.sidebarCollapsed) s.toggleSidebar();
         requestAnimationFrame(() => searchRef.current?.focus());
       }
     };
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
-  }, [s.sidebarCollapsed, s.toggleSidebar]);
+  }, [s.section, s.sidebarCollapsed, s.toggleSidebar]);
   function treeKey(e: React.KeyboardEvent, index: number) {
     const focus = (i: number) => treeRef.current?.querySelector<HTMLElement>('[data-tree-index="' + i + '"]')?.focus();
     const f = rows[index]?.folder;
@@ -187,23 +189,24 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
     <AppContextMenu actions={actions}/>
     <div className="desktop-body">
       <nav className="nav-rail" aria-label={t('Navigation')}>
-        <div className="rail-top">{s.sidebarCollapsed && sidebarToggle}{navItems.map(({section, label, Icon}, i) => <React.Fragment key={section}>
-          {i === 4 && <div className="rail-spacer"/>}
-          <button className={'rail-button ' + (s.section === section || (section === 'home' && s.section === 'editor') ? 'active' : '')}
-            title={t(label)} aria-label={t(label)} aria-current={s.section === section ? 'page' : undefined}
+        <div className="rail-top">{s.sidebarCollapsed && sidebarToggle}{navItems.map(({section, label, Icon}) => <React.Fragment key={section}>
+          {section === 'trash' && <div className="rail-spacer"/>}
+          <button className={'rail-button ' + (s.section === section || (section === 'documents' && s.section === 'editor') ? 'active' : '')}
+            data-tip={t(label)} aria-label={t(label)} aria-current={s.section === section ? 'page' : undefined}
             onClick={() => s.setSection(section)}>
-            {(s.section === section || (section === 'home' && s.section === 'editor')) &&
+            {(s.section === section || (section === 'documents' && s.section === 'editor')) &&
               <span className="rail-active-indicator"/>}
             <Icon size={22} strokeWidth={1.65}/></button>
         </React.Fragment>)}</div>
         <div className="rail-bottom">
-          <button className={'rail-button ' + (s.section === 'settings' ? 'active' : '')} title={t('Settings')} aria-label={t('Settings')} aria-current={s.section === 'settings' ? 'page' : undefined} onClick={actions.settings}><Settings size={22} strokeWidth={1.65}/></button>
-          <button className="rail-button" title={t('Help')} aria-label={t('Help')} onClick={actions.help}><CircleHelp size={22} strokeWidth={1.65}/></button>
+          <button className={'rail-button ' + (s.section === 'settings' ? 'active' : '')} data-tip={t('Settings')} aria-label={t('Settings')} aria-current={s.section === 'settings' ? 'page' : undefined} onClick={actions.settings}><Settings size={22} strokeWidth={1.65}/></button>
+          <button className="rail-button" data-tip={t('Help')} aria-label={t('Help')} onClick={actions.help}><CircleHelp size={22} strokeWidth={1.65}/></button>
         </div>
       </nav>
       <aside id="workspace-sidebar" className={'workspace-sidebar ' + (s.sidebarCollapsed ? 'is-collapsed' : '')}
         style={{'--sidebar-width': s.sidebarWidth + 'px'} as React.CSSProperties} inert={s.sidebarCollapsed}>
         <div className="workspace-sidebar-inner">
+          {s.section === 'home' ? <ChatSidebar sidebarToggle={!s.sidebarCollapsed && sidebarToggle}/> : <>
           <div className="workspace-header">
             <Menu.Root><Menu.Trigger className="workspace-name"><span>{t('Workspace')}</span><ChevronDown size={15}/></Menu.Trigger>
               <Menu.Portal><Menu.Content className="context-menu" sideOffset={5} align="start">
@@ -215,7 +218,7 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
               </Menu.Content></Menu.Portal>
             </Menu.Root>
             <div className="header-actions">
-              <Menu.Root><Menu.Trigger className="small-icon" aria-label={t('Create')} title={t('Create')}><Plus size={19}/></Menu.Trigger>
+              <Menu.Root><Menu.Trigger className="small-icon" aria-label={t('Create')} data-tip={t('Create')}><Plus size={19}/></Menu.Trigger>
                 <Menu.Portal><Menu.Content className="context-menu" sideOffset={5} align="end">
                   <Menu.Item className="context-item" onSelect={() => actions.create('document', location)}><FilePlus2 size={16}/> {t('New document')}</Menu.Item>
                   <Menu.Item className="context-item" onSelect={() => actions.create('folder', location)}><FolderPlus size={16}/> {t('New folder')}</Menu.Item>
@@ -236,8 +239,8 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
           </div>
           <div className="sidebar-scroll">
             {s.sidebarTab === 'folders' ? <div role="tree" aria-label={t('Folders')} ref={treeRef} className="workspace-tree">
-              {!rows.length && <div role="treeitem" tabIndex={0} aria-selected={!location && s.section === 'home'}
-                className={'workspace-tree-row root-row ' + (!location && s.section === 'home' ? 'selected' : '')}
+              {!rows.length && <div role="treeitem" tabIndex={0} aria-selected={!location && s.section === 'documents'}
+                className={'workspace-tree-row root-row ' + (!location && s.section === 'documents' ? 'selected' : '')}
                 onClick={() => s.goFolder(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); s.goFolder(null); } }}
                 onDragOver={allowDrop} onDrop={e => acceptDrop(e, null, actions)}>
                 <BriefcaseBusiness size={14}/><span dir="auto">{workspaceDisplayName(workspace, t)}</span><b>{counts.get(null) || 0}</b>
@@ -247,11 +250,11 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
                 const hasChildren = (childrenByParent.get(f.id)?.length || 0) > 0;
                 const isOpen = s.expanded.includes(f.id);
                 return <ItemContext key={f.id} item={{type:'folder', id:f.id}} favorite={f.favorite} folders={folders} actions={actions}>
-                  <motion.div role="treeitem" data-tree-index={index} tabIndex={index === 0 ? 0 : -1} aria-level={depth + 1} aria-selected={location === f.id && s.section === 'home'}
+                  <motion.div role="treeitem" data-tree-index={index} tabIndex={index === 0 ? 0 : -1} aria-level={depth + 1} aria-selected={location === f.id && s.section === 'documents'}
                     initial={{height:0, opacity:0}} animate={{height:28, opacity:1}} exit={{height:0, opacity:0}}
                     transition={{duration:.22, ease:[.4, 0, .2, 1], delay:Math.min(index * .026, .2)}}
                     aria-expanded={hasChildren ? isOpen : undefined}
-                    className={'workspace-tree-row ' + (location === f.id && s.section === 'home' ? 'selected' : '')}
+                    className={'workspace-tree-row ' + (location === f.id && s.section === 'documents' ? 'selected' : '')}
                     style={{'--depth': depth, overflow:'hidden'} as React.CSSProperties}
                     draggable onDragStartCapture={e => dragItem(e, {type:'folder', id:f.id})} onDragOver={allowDrop}
                     onDrop={e => acceptDrop(e, f.id, actions)} onClick={() => s.goFolder(f.id)}
@@ -270,6 +273,7 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
               <button key={tag} className={s.tag === tag ? 'selected' : ''} onClick={() => s.setTag(tag)}><Tags size={16}/> {tag}</button>) :
               <p>{t('No tags yet')}</p>}</div>}
           </div>
+          </>}
         </div>
         <div className="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label={t('Resize sidebar')} tabIndex={0}
           onPointerDown={e => {

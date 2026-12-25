@@ -231,7 +231,7 @@ export function BlockBuilder({editor, branded}: {editor: Editor; branded: boolea
       <div className="builder-palette-items">{components.map(({id, label, Icon}) =>
         <button key={id} type="button" className="component-tile" draggable={id !== 'image'}
           onDragStart={e => { if (id === 'image') { e.preventDefault(); return; } start(e, {kind:'insert', id}); }} onDragEnd={stop} onClick={() => add(id)}
-          title={t(label)}><Icon size={17}/><span>{t(label)}</span><GripVertical className="tile-grip" size={13}/></button>)}</div>
+          data-tip={t(label)}><Icon size={17}/><span>{t(label)}</span><GripVertical className="tile-grip" size={13}/></button>)}</div>
     </aside>
     <div className="builder-canvas">
       <div className="block-inspector">
@@ -240,11 +240,11 @@ export function BlockBuilder({editor, branded}: {editor: Editor; branded: boolea
             aria-expanded={inspecting}><Settings2 size={15}/>{t('Block settings')}</button>
           <span className="selected-block-name">{node ? t(blockName(node.type.name, node.attrs.level)) : ''}</span>
           <div className="block-actions">
-            <button title={t('Move up')} aria-label={t('Move up')} disabled={selectedIndex <= 0}
+            <button data-tip={t('Move up')} aria-label={t('Move up')} disabled={selectedIndex <= 0}
               onClick={() => movePdfBlock(editor, pos, blocks[selectedIndex-1].pos)}><ArrowUp size={15}/></button>
-            <button title={t('Move down')} aria-label={t('Move down')} disabled={selectedIndex < 0 || selectedIndex >= blocks.length-1}
+            <button data-tip={t('Move down')} aria-label={t('Move down')} disabled={selectedIndex < 0 || selectedIndex >= blocks.length-1}
               onClick={() => movePdfBlock(editor, pos, blocks[selectedIndex+1].end)}><ArrowDown size={15}/></button>
-            <button title={t('Remove block')} aria-label={t('Remove block')} disabled={!node} onClick={() => removeAt(pos)}><Trash2 size={15}/></button>
+            <button data-tip={t('Remove block')} aria-label={t('Remove block')} disabled={!node} onClick={() => removeAt(pos)}><Trash2 size={15}/></button>
           </div>
         </div>
         {inspecting && canStyle && <div className="inspector-fields">
@@ -268,7 +268,7 @@ export function BlockBuilder({editor, branded}: {editor: Editor; branded: boolea
             <div className="align-controls" dir="ltr">
               {([['left',AlignLeft],['center',AlignCenter],['right',AlignRight],['justify',AlignJustify]] as const).map(([align,Icon]) =>
                 <button key={align} className={style.align === align ? 'active' : ''} aria-label={t('Align ' + align)}
-                  title={t('Align ' + align)} aria-pressed={style.align === align} onClick={() => setStyle({align})}><Icon size={15}/></button>)}
+                  data-tip={t('Align ' + align)} aria-pressed={style.align === align} onClick={() => setStyle({align})}><Icon size={15}/></button>)}
             </div>
             <button className="reset-style" onClick={() => {setStyle({}, true); setPicker(null);}}>{t('Reset style')}</button>
           </div>
@@ -296,7 +296,7 @@ export function BlockBuilder({editor, branded}: {editor: Editor; branded: boolea
         <article ref={paper} className={'paper block-paper ' + (branded ? 'mhd-paper' : '')}>
           <EditorContent editor={editor}/>
           {blocks.map((b, index) => <button key={b.pos} type="button" className={'block-handle ' + (b.pos === pos ? 'selected' : '')}
-            style={{top:b.top}} draggable title={t('Select or drag block')} aria-label={t('Select block') + ' ' + (index+1)}
+            style={{top:b.top}} draggable data-tip={t('Select or drag block')} aria-label={t('Select block') + ' ' + (index+1)}
             aria-haspopup="menu" aria-expanded={menu?.pos === b.pos}
             onClick={e => openMenu(b.pos, e.currentTarget)}
             onContextMenu={e => { e.preventDefault(); openMenu(b.pos, e.currentTarget); }}

@@ -13,7 +13,7 @@ import { WorkspaceFrame, type WorkspaceActions, type ItemAction } from './worksp
 import { WorkspaceBrowser, visibleWorkspace } from './workspace/WorkspaceBrowser';
 import { TemplateLibrary } from './templates/TemplateLibrary';
 import type { DraftInput } from './workspace/NewDocumentDialog';
-import { useWorkspace, workspaceDisplayName } from './workspace/store';
+import { useWorkspace, workspaceDisplayName, type Section } from './workspace/store';
 import type { TemplateId } from './templates/report';
 import { hasTemplateCover } from './templates/templateCatalog';
 import { selectProjectTemplate } from './templates/templateSelection';
@@ -24,6 +24,8 @@ import { Modal } from './ui/Modal';
 import { Right, More, Eye, Download, Pencil, Trash, FolderOpen, Plus } from './ui/icons';
 import { desktop, enqueue, loadProjects, loadFolders, persistProject, persistFolder, removeProject, deleteFolderRemote, saveFoldersLocal } from './workspace/storage';
 import { useSettings, editorFontSizes } from './workspace/settings';
+import { ChatHome } from './chat/ChatHome';
+import { TooltipProvider } from './ui/TooltipProvider';
 import './style.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -46,6 +48,7 @@ type DialogState = { type: 'new-document'|'new-project'|'new-folder'|'rename-pro
 function App() {
   const { t, dir, language } = useI18n();
   const section = useWorkspace(s => s.section);
+  const settingsReturnSection = useRef<Section>('home');
   const workspaceId = useWorkspace(s => s.workspaceId);
   const location = useWorkspace(s => s.locations[s.workspaceId] || 'root');
   const [projects, setProjects] = useState<DocumentProject[]>([]);
@@ -234,7 +237,7 @@ function App() {
       if (action === 'restore') await patchItem(item, {trashedAt: undefined});
       if (action === 'trash') {
         await patchItem(item, {trashedAt: Date.now()});
-        if (section === 'editor') useWorkspace.getState().setSection('home');
+        if (section === 'editor') useWorkspace.getState().setSection('documents');
       }
     } catch (e) { fail(e); }
   }
@@ -266,7 +269,7 @@ function App() {
       else if (kind === 'workspace') openDialog({type:'new-workspace'});
       else openDialog({type:'rename-workspace'});
     },
-    settings: () => useWorkspace.getState().setSection('settings'), help: () => openDialog({type:'help'}), open: openDocument
+    settings: () => { settingsReturnSection.current = section; useWorkspace.getState().setSection('settings'); }, help: () => openDialog({type:'help'}), open: openDocument
   };
   async function saveTags(e: React.FormEvent) {
     e.preventDefault(); if (!dialog?.item) return;
@@ -346,7 +349,13 @@ function App() {
     'new-workspace':'New workspace','rename-workspace':'Rename workspace'};
   return <WorkspaceFrame projects={visible.projects} folders={visible.folders} actions={actions}>
     <div className="workspace-scene">
-    {section === 'settings' ? <Suspense fallback={null}><SettingsPage onBack={() => useWorkspace.getState().setSection('home')}/></Suspense> :
+    {section === 'home' ? <div className="home-chat-layout">
+      <header className="home-chat-header"><strong>{t('Home')}</strong></header>
+        <ChatHome/>
+    </div> :
+      section === 'settings' ? <Suspense fallback={null}><SettingsPage onBack={() => {
+      useWorkspace.getState().setSection(settingsReturnSection.current === 'settings' ? 'home' : settingsReturnSection.current);
+    }}/></Suspense> :
       section === 'templates' ? <div className="browser-workspace">
         <header className="browser-toolbar"><div className="browser-breadcrumb"><strong>{t('Templates')}</strong></div></header>
         <TemplateLibrary onUse={(kind, id) => { void createFromTemplate(kind, id); }}/>
@@ -355,8 +364,8 @@ function App() {
         trashProjects={visible.trashProjects} trashFolders={visible.trashFolders} allFolders={visible.allFolders} actions={actions}/> :
     <main className="main">
       <header className="topbar" dir="ltr"><div className="crumb">
-        <button className="icon-btn" title={t('Back')} aria-label={t('Back')} onClick={() => { setPreviewOpen(false); useWorkspace.getState().setSection('home'); }}><ArrowLeft size={17}/></button>
-        <span className="divider"/><button className="crumb-link" onClick={() => useWorkspace.getState().setSection('home')}>{t('Workspace')}</button><Right size={13}/><strong dir="auto">{project?.title || t('Projects')}</strong>
+        <button className="icon-btn" data-tip={t('Back')} aria-label={t('Back')} onClick={() => { setPreviewOpen(false); useWorkspace.getState().setSection('documents'); }}><ArrowLeft size={17}/></button>
+        <span className="divider"/><button className="crumb-link" onClick={() => useWorkspace.getState().setSection('documents')}>{t('Workspace')}</button><Right size={13}/><strong dir="auto">{project?.title || t('Projects')}</strong>
       </div><div className="actions">
         <button className={'secondary ' + (previewOpen ? 'pressed' : '')} aria-pressed={previewOpen} disabled={!project} onClick={() => setPreviewOpen(v => !v)}><Eye/> {t('Preview')}</button>
         <button className="primary" disabled={!project || busy} onClick={() => { void exportDocument(); }}><Download/> {t(exportLabel)}</button>
@@ -443,4 +452,4 @@ function App() {
     </Modal>}
   </WorkspaceFrame>;
 }
-createRoot(document.getElementById('root')!).render(<I18nProvider><App/></I18nProvider>);
+createRoot(document.getElementById('root')!).render(<I18nProvider><TooltipProvider><App/></TooltipProvider></I18nProvider>);

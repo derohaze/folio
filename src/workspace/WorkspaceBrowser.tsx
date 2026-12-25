@@ -91,14 +91,14 @@ export function WorkspaceBrowser({projects, folders, trashProjects, trashFolders
     return result;
   }, [projects, map]);
   const count = (id: string) => counts.get(id) || 0;
-  const heading = s.search ? t('Search results') : s.tag || (s.section === 'home' ? location ? map.get(location)?.name : workspace :
+  const heading = s.search ? t('Search results') : s.tag || (s.section === 'documents' ? location ? map.get(location)?.name : workspace :
     t(s.section === 'favorites' ? 'Favorites' : s.section === 'recent' ? 'Recent' : 'Trash'));
-  const isHome = s.section === 'home' && !s.search && !s.tag;
+  const isHome = s.section === 'documents' && !s.search && !s.tag;
   return <div className="browser-workspace">
     <header className="browser-toolbar" dir="ltr">
       <div className="browser-breadcrumb">
-        <button className="small-icon" title={t('Back')} aria-label={t('Back')} disabled={!isHome || s.history.index === 0} onClick={() => s.navigateHistory(-1)}><ArrowLeft size={17}/></button>
-        <button className="small-icon" title={t('Forward')} aria-label={t('Forward')} disabled={!isHome || s.history.index >= s.history.entries.length - 1} onClick={() => s.navigateHistory(1)}><ArrowRight size={17}/></button>
+        <button className="small-icon" data-tip={t('Back')} aria-label={t('Back')} disabled={!isHome || s.history.index === 0} onClick={() => s.navigateHistory(-1)}><ArrowLeft size={17}/></button>
+        <button className="small-icon" data-tip={t('Forward')} aria-label={t('Forward')} disabled={!isHome || s.history.index >= s.history.entries.length - 1} onClick={() => s.navigateHistory(1)}><ArrowRight size={17}/></button>
         <i className="toolbar-divider"/>
         <button className="crumb-link" onClick={() => s.goFolder(null)}>{workspace}</button>
         {isHome && path.map(f => <React.Fragment key={f.id}><ChevronRight size={14}/><button className="crumb-link" onClick={() => s.goFolder(f.id)}>{f.name}</button></React.Fragment>)}
@@ -110,7 +110,7 @@ export function WorkspaceBrowser({projects, folders, trashProjects, trashFolders
     </header>
     <div className="browser-scroll" ref={scroll} dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="browser-body">
-        {(s.search || s.tag || s.section !== 'home') && <h1 className="browser-title">{heading}</h1>}
+        {(s.search || s.tag || s.section !== 'documents') && <h1 className="browser-title">{heading}</h1>}
         {entries.fs.length > 0 && <section className="folders-section">
           <h2>{t('Folders')}</h2>
           {s.view === 'grid' ? <div className="folder-grid">
@@ -190,7 +190,7 @@ function FileTable({projects, folders, actions, selection, select, open, scrollR
         <span role="cell">{t(projectKind(p) === 'word' ? 'Word' : projectKind(p) === 'excel' ? 'Excel' : 'PDF')}</span><span role="cell">{new Date(p.updatedAt).toLocaleDateString(language, {month:'short', day:'numeric', year:'numeric'})}</span>
         <span role="cell">{formatSize(projectBytes(p), language)}</span><span role="cell"><span className="status-pill">{t('Draft')}</span></span>
         <span role="cell" className="file-menu-cell" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
-          <Menu.Root><Menu.Trigger className="small-icon" aria-label={t('Project options')} title={t('Project options')}><MoreHorizontal size={18}/></Menu.Trigger>
+          <Menu.Root><Menu.Trigger className="small-icon" aria-label={t('Project options')} data-tip={t('Project options')}><MoreHorizontal size={18}/></Menu.Trigger>
             <Menu.Portal><Menu.Content className="context-menu" sideOffset={4} align="end" collisionPadding={8}>
               {trashed ? <>
                 <Menu.Item className="context-item" onSelect={() => actions.item('restore', {type:'project', id:p.id})}><FolderInput/> {t('Restore')}</Menu.Item>

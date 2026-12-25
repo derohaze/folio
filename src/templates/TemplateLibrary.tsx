@@ -171,7 +171,7 @@ export function TemplateLibrary({onUse}: {onUse: (kind: TemplateUseKind, id: str
             <span className="template-page-count">{countLabel(templateImages[id].length, 'page')}</span>
           </button>
           {options.isDefault && <span className="template-default"><Check size={13}/> {t('Default PDF design')}</span>}
-          <Menu.Root><Menu.Trigger className="library-menu-trigger" aria-label={t('Template options')} title={t('Template options')}>
+          <Menu.Root><Menu.Trigger className="library-menu-trigger" aria-label={t('Template options')} data-tip={t('Template options')}>
             <MoreHorizontal size={18}/></Menu.Trigger>
             <Menu.Portal><Menu.Content className="context-menu" sideOffset={5} align="end"><TemplateMenuItems {...options}/></Menu.Content></Menu.Portal>
           </Menu.Root>
@@ -188,7 +188,7 @@ export function TemplateLibrary({onUse}: {onUse: (kind: TemplateUseKind, id: str
             <WordThumb id={tpl.id}/><strong>{t(tpl.label)}</strong>
             <span className="template-page-count">{countLabel(pages, 'page')}</span>
           </button>
-          <Menu.Root><Menu.Trigger className="library-menu-trigger" aria-label={t('Template options')} title={t('Template options')}>
+          <Menu.Root><Menu.Trigger className="library-menu-trigger" aria-label={t('Template options')} data-tip={t('Template options')}>
             <MoreHorizontal size={18}/></Menu.Trigger>
             <Menu.Portal><Menu.Content className="context-menu" sideOffset={5} align="end">
               <OfficeMenuItems preview={() => setWordPreview(tpl.id)} create={() => onUse('word', tpl.id)}/>
@@ -203,7 +203,7 @@ export function TemplateLibrary({onUse}: {onUse: (kind: TemplateUseKind, id: str
             <ExcelThumb id={tpl.id}/><strong>{t(tpl.label)}</strong>
             <span className="template-page-count">{countLabel(tpl.sheets.length, 'sheet')}</span>
           </button>
-          <Menu.Root><Menu.Trigger className="library-menu-trigger" aria-label={t('Template options')} title={t('Template options')}>
+          <Menu.Root><Menu.Trigger className="library-menu-trigger" aria-label={t('Template options')} data-tip={t('Template options')}>
             <MoreHorizontal size={18}/></Menu.Trigger>
             <Menu.Portal><Menu.Content className="context-menu" sideOffset={5} align="end">
               <OfficeMenuItems preview={() => setExcelPreview(tpl.id)} create={() => onUse('excel', tpl.id)}/>

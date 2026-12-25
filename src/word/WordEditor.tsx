@@ -206,7 +206,7 @@ export function WordEditor({ project, onChangeWord }: { project: { title: string
             <span className="wb-list-mark">{block.type === 'numbers' ? `${i + 1}.` : '•'}</span>
             <input className="wb-input" value={item} dir="auto" placeholder={t('Write an item…')} autoFocus={fresh && i === block.items.length - 1}
               onChange={e => { const items = [...block.items]; items[i] = e.target.value; change({ items }); }}/>
-            <button className="wb-remove" title={t('Remove item')} aria-label={t('Remove item')}
+            <button className="wb-remove" data-tip={t('Remove item')} aria-label={t('Remove item')}
               onClick={() => change({ items: block.items.filter((_, index) => index !== i) })}><X size={14}/></button>
           </div>)}
           <button className="wb-add" onClick={() => change({ items: [...block.items, ''] })}><Plus size={13}/> {t('Add item')}</button>
@@ -231,7 +231,7 @@ export function WordEditor({ project, onChangeWord }: { project: { title: string
               {block.rows.map((row, r) => <React.Fragment key={'r' + r}>
                 {block.headers.map((_, c) => <input key={c} className="wb-input" value={row[c] || ''} dir="auto" placeholder="—"
                   onChange={e => setCell(r, c, e.target.value)}/>)}
-                <button className="wb-row-remove" title={t('Remove row')} aria-label={t('Remove row')} onClick={() => removeRow(r)}><X size={13}/></button>
+                <button className="wb-row-remove" data-tip={t('Remove row')} aria-label={t('Remove row')} onClick={() => removeRow(r)}><X size={13}/></button>
               </React.Fragment>)}
             </div>
           </div>
@@ -249,7 +249,7 @@ export function WordEditor({ project, onChangeWord }: { project: { title: string
               onChange={e => { const items = [...block.items]; items[i] = { ...items[i], label: e.target.value }; change({ items }); }}/>
             <input className="wb-input" value={item.value} dir="auto" placeholder={t('Value')}
               onChange={e => { const items = [...block.items]; items[i] = { ...items[i], value: e.target.value }; change({ items }); }}/>
-            <button className="wb-remove" title={t('Remove item')} aria-label={t('Remove item')} onClick={() => change({ items: block.items.filter((_, index) => index !== i) })}><X size={14}/></button>
+            <button className="wb-remove" data-tip={t('Remove item')} aria-label={t('Remove item')} onClick={() => change({ items: block.items.filter((_, index) => index !== i) })}><X size={14}/></button>
           </div>)}
           <button className="wb-add" onClick={() => change({ items: [...block.items, { label: t('Label'), value: '' }] })}><Plus size={13}/> {t('Add card')}</button>
         </>;
@@ -265,7 +265,7 @@ export function WordEditor({ project, onChangeWord }: { project: { title: string
               onChange={e => { const items = [...block.items]; items[i] = { ...items[i], name: e.target.value }; change({ items }); }}/>
             <input className="wb-input" value={item.role} dir="auto" placeholder={t('Role')}
               onChange={e => { const items = [...block.items]; items[i] = { ...items[i], role: e.target.value }; change({ items }); }}/>
-            <button className="wb-remove" title={t('Remove item')} aria-label={t('Remove item')} onClick={() => change({ items: block.items.filter((_, index) => index !== i) })}><X size={14}/></button>
+            <button className="wb-remove" data-tip={t('Remove item')} aria-label={t('Remove item')} onClick={() => change({ items: block.items.filter((_, index) => index !== i) })}><X size={14}/></button>
           </div>)}
           <button className="wb-add" onClick={() => change({ items: [...block.items, { name: '', role: '' }] })}><Plus size={13}/> {t('Add signature')}</button>
         </>;
@@ -311,7 +311,7 @@ export function WordEditor({ project, onChangeWord }: { project: { title: string
         <div className="word-palette-title"><Palette size={15}/><strong>{t('Components')}</strong></div>
         <p>{t('Click a component to add it after the selected block.')}</p>
         <div className="word-tiles">
-          {componentDefs.map(def => <button key={def.key} className="word-tile" onClick={() => addBlock(def)} title={t(def.label)}>
+          {componentDefs.map(def => <button key={def.key} className="word-tile" onClick={() => addBlock(def)} data-tip={t(def.label)}>
             <def.Icon size={16}/><span>{t(def.label)}</span>
           </button>)}
         </div>
@@ -324,9 +324,9 @@ export function WordEditor({ project, onChangeWord }: { project: { title: string
             <header className="wb-head">
               <span className="wb-type"><Icon size={15}/> {t(wordBlockLabel(block))}</span>
               <div className="wb-actions">
-                <button disabled={index === 0} title={t('Move up')} aria-label={t('Move up')} onClick={e => { e.stopPropagation(); moveBlock(index, -1); }}><ArrowUp size={15}/></button>
-                <button disabled={index === doc.blocks.length - 1} title={t('Move down')} aria-label={t('Move down')} onClick={e => { e.stopPropagation(); moveBlock(index, 1); }}><ArrowDown size={15}/></button>
-                <button className="wb-danger" title={t('Remove block')} aria-label={t('Remove block')} onClick={e => { e.stopPropagation(); removeBlock(block.id); }}><Trash2 size={15}/></button>
+                <button disabled={index === 0} data-tip={t('Move up')} aria-label={t('Move up')} onClick={e => { e.stopPropagation(); moveBlock(index, -1); }}><ArrowUp size={15}/></button>
+                <button disabled={index === doc.blocks.length - 1} data-tip={t('Move down')} aria-label={t('Move down')} onClick={e => { e.stopPropagation(); moveBlock(index, 1); }}><ArrowDown size={15}/></button>
+                <button className="wb-danger" data-tip={t('Remove block')} aria-label={t('Remove block')} onClick={e => { e.stopPropagation(); removeBlock(block.id); }}><Trash2 size={15}/></button>
               </div>
             </header>
             <div className="wb-body">{renderBody(block)}</div>

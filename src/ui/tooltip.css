@@ -1,0 +1,16 @@
+.folio-tooltip {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: auto;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 5px 9px;
+  border: 1px solid var(--folio-selected);
+  border-radius: 8px;
+  background: var(--folio-hover);
+  color: var(--folio-text);
+  box-shadow: 0 6px 18px #0008, inset 0 1px 0 #ffffff08;
+  font: 500 12px/1.45 Inter, "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  text-align: start;
+  overflow-wrap: anywhere;
+}

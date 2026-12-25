@@ -11,7 +11,7 @@ import { coverForTemplate } from './templateSelection';
 
 export function TemplateStrip({ project, onOpen }: { project: DocumentProject; onOpen: () => void }) {
   const { t } = useI18n();
-  return <button className="template-trigger" onClick={onOpen} title={t('Template settings')} aria-label={t('Template settings')}>
+  return <button className="template-trigger" onClick={onOpen} data-tip={t('Template settings')} aria-label={t('Template settings')}>
     <Layout size={15}/><span>{t(templateDesign(project.template).label)}</span><Down size={13}/>
   </button>;
 }
