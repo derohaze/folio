@@ -2,6 +2,8 @@
 name = "folio"
 version = "0.1.0"
 edition = "2021"
+description = "A local-first desktop workspace for documents, spreadsheets, and PDF reports"
+repository = "https://github.com/derohaze/folio"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -13,3 +15,10 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

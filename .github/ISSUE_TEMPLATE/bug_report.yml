@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a problem in Folio
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: 1. Open Folio…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Folio version and Windows version
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or additional details
+      description: Remove personal document content before attaching screenshots.

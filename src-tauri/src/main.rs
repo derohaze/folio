@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use rusqlite::{params, Connection, OpenFlags};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::io::Read;
 use std::sync::Mutex;
 use std::{fs, path::PathBuf, process::Command};
 use tauri::{Manager, State};
@@ -132,10 +134,70 @@ fn delete_folder(db: State<Db>, id: String) -> Result<(), String> {
     tx.commit().map_err(|e| e.to_string())
 }
 
-fn compiler() -> Result<PathBuf, String> {
+fn file_sha256(path: &std::path::Path) -> Result<String, String> {
+    let mut file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let count = file.read(&mut buffer).map_err(|e| e.to_string())?;
+        if count == 0 { break; }
+        hash.update(&buffer[..count]);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+fn quiet_command(path: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut command = Command::new(path);
+    #[cfg(windows)] {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    command
+}
+
+// The small Windows installer fetches the pinned upstream compiler on first PDF use.
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn cached_compiler(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    use std::sync::OnceLock;
+    static INSTALL: OnceLock<Mutex<()>> = OnceLock::new();
+    let _guard = INSTALL.get_or_init(|| Mutex::new(())).lock().map_err(|e| e.to_string())?;
+    const ARCHIVE_HASH: &str = "44170d0632298ba68cbabc43dbfb6908b17ca9236859e0767b0e5d54b2d19f48";
+    const BINARY_HASH: &str = "d5ecace036685dcfd95f586f8f4fb4f24afd06e04d1c0b1e12b92e49c3d4d59a";
+    const URL: &str = "https://github.com/typst/typst/releases/download/v0.13.1/typst-x86_64-pc-windows-msvc.zip";
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("typst-0.13.1");
+    let binary = dir.join("typst.exe");
+    if binary.is_file() && file_sha256(&binary)? == BINARY_HASH { return Ok(binary); }
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let archive = temp.path().join("typst.zip");
+    let system = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows system directory not found")?).join("System32");
+    let download = quiet_command(system.join("curl.exe"))
+        .args(["--fail", "--location", "--silent", "--show-error", "--proto", "=https", "--tlsv1.2", "--connect-timeout", "20", "--max-time", "300", "--output"])
+        .arg(&archive).arg(URL).output().map_err(|e| format!("Could not start Windows curl: {e}"))?;
+    if !download.status.success() {
+        return Err(format!("Could not download the PDF compiler. Check your internet connection and retry. {}", String::from_utf8_lossy(&download.stderr)));
+    }
+    if file_sha256(&archive)? != ARCHIVE_HASH { return Err("PDF compiler download failed its integrity check.".into()); }
+    let extract = quiet_command(system.join("tar.exe")).arg("-xf").arg(&archive).arg("-C").arg(temp.path())
+        .arg("typst-x86_64-pc-windows-msvc/typst.exe").output().map_err(|e| format!("Could not start Windows tar: {e}"))?;
+    if !extract.status.success() { return Err("Could not extract the PDF compiler.".into()); }
+    let extracted = temp.path().join("typst-x86_64-pc-windows-msvc").join("typst.exe");
+    if file_sha256(&extracted)? != BINARY_HASH { return Err("PDF compiler failed its integrity check.".into()); }
+    let staged = dir.join("typst.exe.partial");
+    fs::copy(extracted, &staged).map_err(|e| e.to_string())?;
+    if binary.exists() { fs::remove_file(&binary).map_err(|e| e.to_string())?; }
+    fs::rename(staged, &binary).map_err(|e| e.to_string())?;
+    Ok(binary)
+}
+
+fn compiler(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let name = if cfg!(windows) { "typst.exe" } else { "typst" };
     let path = std::env::current_exe().map_err(|e| e.to_string())?.parent().ok_or("Missing executable directory")?.join(name);
-    if path.exists() { Ok(path) } else { Err("Typst compiler is missing. Run bun run setup first.".into()) }
+    if path.is_file() { return Ok(path); }
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    { cached_compiler(app) }
+    #[cfg(not(all(windows, target_arch = "x86_64")))]
+    { let _ = app; Err("Typst compiler is missing. Build the offline bundle with bun run setup and bun run desktop:build:offline.".into()) }
 }
 
 #[tauri::command]
@@ -164,7 +226,7 @@ async fn render_pdf(app: tauri::AppHandle, source: String, logo: Option<Vec<u8>>
         let fonts = if bundled_fonts.is_dir() { bundled_fonts } else {
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fonts")
         };
-        let result = Command::new(compiler()?).arg("compile").arg("--font-path").arg(fonts)
+        let result = quiet_command(compiler(&app)?).arg("compile").arg("--font-path").arg(fonts)
             .arg(&input).arg(&output).output().map_err(|e| e.to_string())?;
         if !result.status.success() { return Err(String::from_utf8_lossy(&result.stderr).into_owned()); }
         fs::read(output).map_err(|e| e.to_string())

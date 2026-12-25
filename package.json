@@ -2,6 +2,13 @@
   "name": "folio",
   "version": "0.1.0",
   "private": true,
+  "description": "A local-first desktop workspace for documents, spreadsheets, and PDF reports.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/derohaze/folio.git"
+  },
+  "homepage": "https://github.com/derohaze/folio#readme",
+  "bugs": "https://github.com/derohaze/folio/issues",
   "type": "module",
   "scripts": {
     "brand": "node scripts/brand.mjs",
@@ -11,10 +18,12 @@
     "build": "node scripts/brand.mjs && tsc --noEmit && vite build",
     "templates:previews": "node scripts/generate-template-previews.mjs",
     "test:blocks": "node scripts/test-block-pdf.mjs",
+    "test:office": "node scripts/test-office-export.mjs",
     "desktop": "bun run dev",
-    "desktop:raw": "tauri dev",
+    "desktop:raw": "tauri dev --config src-tauri/tauri.offline.conf.json",
     "desktop:build": "node scripts/brand.mjs && tauri build",
-    "brand:icons": "node scripts/brand-icons.mjs"
+    "brand:icons": "node scripts/brand-icons.mjs",
+    "desktop:build:offline": "node scripts/brand.mjs && tauri build --config src-tauri/tauri.offline.conf.json"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",

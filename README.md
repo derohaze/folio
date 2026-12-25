@@ -1,63 +1,74 @@
-# Folio
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/folio-wordmark-dark.svg">
+    <img src="assets/brand/folio-wordmark-light.svg" width="280" alt="Folio">
+  </picture>
+</p>
 
-Folio is a local-first desktop workspace for writing polished documents and exporting them as PDFs. It brings project organization, a block-based editor, reusable report templates, and a live document preview together in one focused app.
+<p align="center">A local-first desktop workspace for writing, organizing, and exporting documents.</p>
 
-Built with Tauri 2, Rust, React, TypeScript, Tiptap, and Typst. The interface is available in Arabic and English, and documents stay on your device.
+<p align="center">
+  <a href="https://github.com/derohaze/folio/releases/latest"><img src="https://img.shields.io/github/v/release/derohaze/folio?label=release&color=6550D9" alt="Latest release"></a>
+  <a href="https://github.com/derohaze/folio/actions/workflows/windows-release.yml"><img src="https://github.com/derohaze/folio/actions/workflows/windows-release.yml/badge.svg" alt="Windows build"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20x64-15141C" alt="Windows x64">
+</p>
 
-![Folio workspace screenshot](docs/screenshots/workspace.png)
+## Download
+
+Get **Folio-windows-x64-setup.exe** from the [latest release](https://github.com/derohaze/folio/releases/latest). The release also includes a SHA-256 checksum.
+
+The lightweight installer downloads the Typst PDF compiler from its official release on first PDF use and verifies its checksum. This requires an internet connection once. Documents and other workspace data stay on the device. The installer is currently unsigned, so Windows may display a SmartScreen warning.
+
+## Screenshots
+
+### Workspace
+
+![Folio workspace with folders and documents](docs/screenshots/workspace.png)
+
+### Editor and live preview
+
+![Folio document editor beside its live preview](docs/screenshots/editor.png)
 
 ## Features
 
-- Organize work into projects and nested folders; rename, move, and delete items or drag projects between folders.
-- Write with headings, paragraphs, lists, and configurable tables.
-- Choose report templates and customize cover details, including an optional logo.
-- Preview documents as you work, adjust the reading layout, and export the finished document to PDF.
-- Switch the interface between Arabic and English.
-- Store desktop projects locally in SQLite; browser development uses local storage.
+- Organize documents in nested folders and workspaces.
+- Edit rich text, tables, lists, images, and page breaks.
+- Create documents, spreadsheets, and PDF reports with live previews.
+- Choose report templates and customize covers.
+- Switch between Arabic and English interfaces.
+- Store desktop projects locally in SQLite.
 
 ## Development
 
-Install [Bun](https://bun.sh/), the [Rust toolchain](https://www.rust-lang.org/tools/install), and the prerequisites for [Tauri](https://v2.tauri.app/start/prerequisites/). On Windows, install the Microsoft C++ Build Tools and WebView2. On macOS, install Xcode Command Line Tools.
-
-Start the desktop app (the setup script installs JavaScript dependencies and the local Typst compiler when needed):
+Install [Bun](https://bun.sh/), [Rust](https://www.rust-lang.org/tools/install), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). On Windows, install the Microsoft C++ Build Tools and WebView2.
 
 ```sh
+bun install --frozen-lockfile
 bun run dev
 ```
 
-Start the browser development server instead:
+The development setup downloads Typst when needed. For browser-only UI development, run `bun run dev:web` and open <http://127.0.0.1:1420>. Run `bun run setup` first to enable browser PDF rendering.
+
+## Build and release
 
 ```sh
-bun run dev:web
+bun run build                 # Type-check and build the web UI
+bun run desktop:build         # Lightweight Windows installer
+bun run test:blocks           # PDF block checks
+bun run test:office           # Word and Excel export checks
+cargo test --release --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-Then open <http://127.0.0.1:1420>. PDF rendering requires the local Typst compiler.
+The installer is written to `src-tauri/target/release/bundle/nsis/`. To build an offline installer with Typst included, run `bun run setup` followed by `bun run desktop:build:offline`.
 
-## Build
+The [Windows workflow](.github/workflows/windows-release.yml) checks builds on pushes and pull requests. Pushing a `v*` tag builds the installer and publishes it with its checksum to GitHub Releases. Keep the tag aligned with the version in `brand.json`.
 
-Create a desktop release bundle for the current platform:
+## Brand assets and screenshots
 
-```sh
-bun run desktop:build
-```
+The SVG logo variants live in [assets/brand](assets/brand). Run `bun run brand:icons` to regenerate desktop and web icons from the square icon. Brand metadata is managed in `brand.json` and applied by the build scripts.
 
-Build each target platform separately. Public releases may require platform signing and macOS notarization.
+To refresh screenshots, start `bun run dev:web`, install Python Playwright and Chrome, then run `python scripts/capture-screenshots.py`. The script uses an isolated browser profile and sample content.
 
-## Project scripts
+## PDF compiler
 
-| Command | Purpose |
-| --- | --- |
-| `bun run dev` | Set up local dependencies and start the Tauri desktop app |
-| `bun run dev:web` | Start the Vite browser development server |
-| `bun run build` | Type-check TypeScript and build the web app |
-| `bun run desktop:build` | Build the desktop app for the current platform |
-| `bun run test:blocks` | Run the block-to-PDF checks |
-| `bun run templates:previews` | Regenerate template preview images (requires PyMuPDF and Typst) |
-
-## Template previews
-
-Preview PDFs and images are stored in `src/assets/template-previews`. They use fictional sample content. To regenerate them after changing a template, install PyMuPDF and Typst, then run `bun run templates:previews`. Set `TYPST_BIN` or `PYTHON` to use non-default executable paths.
-
-## Current limitations
-
-Advanced page layout and general image placement are not yet supported. Word, Excel, and AI workflows are not part of the current release.
+Folio uses [Typst](https://github.com/typst/typst), distributed under the Apache 2.0 license. The Windows x64 runtime is pinned to version 0.13.1 with archive and executable SHA-256 checks. Template preview regeneration requires Typst and PyMuPDF and is available through `bun run templates:previews`.

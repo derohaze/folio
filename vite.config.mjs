@@ -33,7 +33,7 @@ function localPdf() {
   }};
 }
 export default defineConfig({
-  cacheDir: 'node_modules/.vite-ply',
+  cacheDir: 'node_modules/.vite-folio',
   plugins: [react(), tailwindcss(), localPdf()],
   build: {
     rollupOptions: {
