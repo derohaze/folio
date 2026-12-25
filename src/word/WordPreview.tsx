@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import { resolveWordTheme } from './wordTemplates';
 import { wordIsRtl, type WordBlock, type WordDocument } from './wordTypes';
 import './word.css';
@@ -62,7 +62,12 @@ export function WordCoverPreview({ doc }: { doc: WordDocument }) {
   </section>;
 }
 
-export function WordPreview({ doc, thumbnail = false }: { doc: WordDocument; thumbnail?: boolean }) {
+export function WordPreview({ doc, thumbnail = false, onSelect, onEdit, selectedId }: {
+  doc: WordDocument; thumbnail?: boolean; onSelect?:(block:WordBlock)=>void;
+  onEdit?:(id:string,text:string)=>void; selectedId?:string;
+}) {
+  const [editing,setEditing]=useState<string|null>(null);
+  const [draft,setDraft]=useState('');
   const { design, accent, font, coverStyle, headingStyle, tableStyle, cardStyle } = resolveWordTheme(doc);
   const rtl = wordIsRtl(doc);
   const pages = wordPages(doc);
@@ -76,7 +81,15 @@ export function WordPreview({ doc, thumbnail = false }: { doc: WordDocument; thu
     {pages.map((blocks, index) => <section className="wd-page wd-content" key={index}>
       {doc.header && <header className="wd-header"><span>{doc.header}</span><span>{doc.cover.title}</span></header>}
       <div className="wd-page-body">
-        {blocks.length ? blocks.map(block => <BlockView key={block.id} block={block}/>) : <p className="wd-p">&nbsp;</p>}
+        {blocks.length ? blocks.map(block => onSelect&&block.type!=='page-break'?
+          <div key={block.id} className={'word-page-block'+(selectedId===block.id?' is-selected':'')}
+            tabIndex={0} onClick={()=>onSelect(block)} onFocus={()=>onSelect(block)}
+            onDoubleClick={()=>{if('text' in block){setEditing(block.id);setDraft(block.text);}}}
+            onKeyDown={e=>{if(e.key==='Enter'&&e.target===e.currentTarget&&'text' in block){e.preventDefault();setEditing(block.id);setDraft(block.text);}}}>
+            {editing===block.id&&'text' in block?<textarea autoFocus value={draft} dir="auto"
+              onChange={e=>setDraft(e.target.value)} onBlur={()=>{setEditing(null);if(draft!==block.text)onEdit?.(block.id,draft);}}
+              onKeyDown={e=>{if(e.key==='Escape'){setEditing(null);e.stopPropagation();}}}/>:<BlockView block={block}/>}
+          </div>:<BlockView key={block.id} block={block}/>) : <p className="wd-p">&nbsp;</p>}
       </div>
       <footer className="wd-footer">
         <span>{doc.footer}</span>

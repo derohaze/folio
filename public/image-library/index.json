@@ -1,0 +1,104 @@
+[
+  {
+    "id": "dbcfdaf22d90ceb7",
+    "file": "dbcfdaf22d90ceb7.jpg",
+    "tags": [
+      "Karnak Temple",
+      "معبد الكرنك",
+      "Egypt",
+      "مصر"
+    ],
+    "author": "Rowan",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Karnak03.JPG",
+    "width": 1600,
+    "height": 1200,
+    "modified": "Resized and JPEG encoded"
+  },
+  {
+    "id": "946290e2199cca5c",
+    "file": "946290e2199cca5c.jpg",
+    "tags": [
+      "Giza pyramids",
+      "أهرامات الجيزة",
+      "Egypt",
+      "مصر"
+    ],
+    "author": "Robster1983",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Giza-pyramids.JPG",
+    "width": 1600,
+    "height": 1054,
+    "modified": "Resized and JPEG encoded"
+  },
+  {
+    "id": "65f5df6e21071c25",
+    "file": "65f5df6e21071c25.jpg",
+    "tags": [
+      "Philae Temple",
+      "معبد فيلة",
+      "Egypt",
+      "مصر"
+    ],
+    "author": "Sandy74",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Temple_de_Philae.jpg",
+    "width": 1024,
+    "height": 768,
+    "modified": "Resized and JPEG encoded"
+  },
+  {
+    "id": "2e987228ec1ad766",
+    "file": "2e987228ec1ad766.jpg",
+    "tags": [
+      "Luxor Temple at night",
+      "معبد الأقصر",
+      "Egypt",
+      "مصر"
+    ],
+    "author": "Spitfire ch",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:LuxorTemple1.jpg",
+    "width": 1440,
+    "height": 960,
+    "modified": "Resized and JPEG encoded"
+  },
+  {
+    "id": "412866f77370350d",
+    "file": "412866f77370350d.jpg",
+    "tags": [
+      "Siwa Oasis",
+      "واحة سيوة",
+      "Egypt",
+      "مصر"
+    ],
+    "author": "Argenberg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Siwa_oasis_in_Egypt_%282007-05-095%29_%28869634463%29.jpg",
+    "width": 1600,
+    "height": 1067,
+    "modified": "Resized and JPEG encoded"
+  },
+  {
+    "id": "e73210f21d4fb9a5",
+    "file": "e73210f21d4fb9a5.jpg",
+    "tags": [
+      "Siwa Oasis homes",
+      "بيوت واحة سيوة",
+      "Egypt",
+      "مصر"
+    ],
+    "author": "Argenberg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Siwa_Oasis_homes_%28May_2007%29.jpg",
+    "width": 1600,
+    "height": 1066,
+    "modified": "Resized and JPEG encoded"
+  }
+]

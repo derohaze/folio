@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { needsGeneratedTitle, useChats } from './chatStore';
+import {modelRoute} from '../agent/modelProvider';
 
 const generating = new Set<string>();
 
@@ -22,10 +23,11 @@ export async function ensureChatTitle(id: string) {
   generating.add(id);
   try {
     let raw: unknown;
-    if (isTauri()) raw = await invoke<string>('nous_title', {text});
+    const route=modelRoute();
+    if (isTauri()) raw = await invoke<string>('nous_title', {text,...route});
     else {
       const response = await fetch('/api/nous/title', {method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({text}), signal:AbortSignal.timeout(45_000)});
+        body:JSON.stringify({text,...route}), signal:AbortSignal.timeout(45_000)});
       if (!response.ok) return;
       raw = (await response.json())?.title;
     }

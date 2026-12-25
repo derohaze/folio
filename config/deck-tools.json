@@ -1,0 +1,19 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "propose_chart_edit",
+      "description": "Propose an edit to the currently selected chart. Use an empty pointId and fill when no point color is requested. Never change data values.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "chartType": {"type": "string", "enum": ["line", "column", "unchanged"]},
+          "pointId": {"type": "string"},
+          "fill": {"type": "string"}
+        },
+        "required": ["chartType", "pointId", "fill"],
+        "additionalProperties": false
+      }
+    }
+  }
+]

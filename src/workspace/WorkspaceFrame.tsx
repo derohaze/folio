@@ -17,6 +17,7 @@ import { projectKind, type DocumentProject } from '../templates/report';
 import folioIcon from '../assets/folio-icon.png';
 import { brand } from '../brand';
 import { ChatSidebar } from '../chat/ChatSidebar';
+import { useChats } from '../chat/chatStore';
 
 export type ItemAction = 'rename'|'duplicate'|'favorite'|'trash'|'restore'|'delete'|'tags'|'move';
 export type WorkspaceActions = {
@@ -184,7 +185,8 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
       e.preventDefault(); if (next !== undefined && next >= 0) focus(next);
     }
   }
-  return <MotionConfig reducedMotion="user"><div className={'desktop-app' + (s.section === 'settings' ? ' is-settings' : '')}>
+  const chatMode=s.section==='home'||s.section==='editor';
+  return <MotionConfig reducedMotion="user"><div className={'desktop-app' + (s.section === 'settings' ? ' is-settings' : '')+(chatMode?' is-chat':'')}>
     <TitleBar/>
     <AppContextMenu actions={actions}/>
     <div className="desktop-body">
@@ -192,8 +194,8 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
         <div className="rail-top">{s.sidebarCollapsed && sidebarToggle}{navItems.map(({section, label, Icon}) => <React.Fragment key={section}>
           {section === 'trash' && <div className="rail-spacer"/>}
           <button className={'rail-button ' + (s.section === section || (section === 'documents' && s.section === 'editor') ? 'active' : '')}
-            data-tip={t(label)} aria-label={t(label)} aria-current={s.section === section ? 'page' : undefined}
-            onClick={() => s.setSection(section)}>
+            data-tip={t(label)} aria-label={t(label)} aria-current={s.section === section || (section === 'documents' && s.section === 'editor') ? 'page' : undefined}
+            onClick={() => {if(section==='home')useChats.getState().newChat();s.setSection(section);}}>
             {(s.section === section || (section === 'documents' && s.section === 'editor')) &&
               <span className="rail-active-indicator"/>}
             <Icon size={22} strokeWidth={1.65}/></button>
@@ -206,7 +208,8 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
       <aside id="workspace-sidebar" className={'workspace-sidebar ' + (s.sidebarCollapsed ? 'is-collapsed' : '')}
         style={{'--sidebar-width': s.sidebarWidth + 'px'} as React.CSSProperties} inert={s.sidebarCollapsed}>
         <div className="workspace-sidebar-inner">
-          {s.section === 'home' ? <ChatSidebar sidebarToggle={!s.sidebarCollapsed && sidebarToggle}/> : <>
+          {chatMode ? <ChatSidebar sidebarToggle={!s.sidebarCollapsed && sidebarToggle}
+            onNavigate={id=>{if(id)actions.open(id);else s.setSection('home');}}/> : <>
           <div className="workspace-header">
             <Menu.Root><Menu.Trigger className="workspace-name"><span>{t('Workspace')}</span><ChevronDown size={15}/></Menu.Trigger>
               <Menu.Portal><Menu.Content className="context-menu" sideOffset={5} align="start">

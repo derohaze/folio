@@ -1,3 +1,4 @@
+import {useAgentSelection} from '../agent/selection';
 import React, { useEffect, useRef, useState } from 'react';
 import { useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -88,6 +89,19 @@ export default function Editor({ project, onChange }: { project: DocumentProject
     emitted.current = project.content;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, project.content]);
+  const range=editor?.state.selection;
+  const setSelection=useAgentSelection(s=>s.setSelection);
+  useEffect(()=>{
+    if(!editor||!range||range.empty||!range.$from.sameParent(range.$to)||!range.$from.parent.isTextblock){
+      setSelection(null);return;
+    }
+    const {from,to}=range, text=editor.state.doc.textBetween(from,to);
+    setSelection({projectId:project.id,label:'PDF',text,replace:value=>{
+      if(editor.isDestroyed||editor.state.doc.textBetween(from,to)!==text)throw Error('Selection changed');
+      editor.view.dispatch(editor.state.tr.insertText(value,from,to));
+    }});
+    return ()=>setSelection(null);
+  },[editor,range,project.id,setSelection]);
   return <div className="editor-shell"><Toolbar editor={editor}/>
     {editor && <BlockBuilder editor={editor} branded={project.template === 'mhd'}/>}
   </div>;

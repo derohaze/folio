@@ -1,3 +1,4 @@
+import {useAgentSelection} from '../agent/selection';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowUp, Check, Heading1, Heading2, ImagePlus, LayoutTemplate, List, ListOrdered, MessageSquareQuote,
@@ -126,7 +127,7 @@ function DesignPanel({ doc, onChange, onClose }: { doc: WordDocument; onChange: 
   </Modal>;
 }
 
-export function WordEditor({ project, onChangeWord }: { project: { title: string; word?: WordDocument }; onChangeWord: (doc: WordDocument) => void }) {
+export function WordEditor({ project, onChangeWord }: { project: { id:string; title: string; word?: WordDocument }; onChangeWord: (doc: WordDocument) => void }) {
   const { t } = useI18n();
   const doc: WordDocument = project.word || blankWordDocument(project.title);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -297,6 +298,12 @@ export function WordEditor({ project, onChangeWord }: { project: { title: string
     }
   }
 
+  const target=doc.blocks.find(b=>b.id===selectedId);
+  const setSelection=useAgentSelection(s=>s.setSelection);
+  useEffect(()=>{
+    setSelection(target&&'text' in target?{projectId:project.id,label:'Word',blockId:target.id,text:target.text}:null);
+    return ()=>setSelection(null);
+  },[project.id,target,setSelection]);
   return <div className="word-editor">
     <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/webp" style={{display:'none'}}
       onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void addImageFile(file); }}/>

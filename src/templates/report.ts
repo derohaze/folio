@@ -1,6 +1,7 @@
 import type { WordDocument } from '../word/wordTypes';
 import { wordText } from '../word/wordTypes';
 import type { ExcelWorkbook } from '../excel/excelTypes';
+import type { Deck } from '../presentation/deck';
 import { templateDesign, type TemplateId, type ModernDesign } from './templateCatalog';
 import { iconArtwork, pageArtwork, sectionIcon, typstSvg } from './pdfArtwork';
 import { readPdfStyle, type PdfBlockStyle } from '../editor/pdfBlockStyle';
@@ -8,17 +9,18 @@ import { dataUrlBytes, dataUrlMime } from '../editor/imageTools';
 
 export type { TemplateId } from './templateCatalog';
 export type Cover = { title: string; brand: string; website: string; subtitle: string; date?: string; logo?: string | null; accent?: string; font?: 'sans' | 'serif' };
-export type DocumentKind = 'pdf' | 'word' | 'excel';
-export type DocumentProject = { id: string; title: string; content: string; updatedAt: number; kind?: DocumentKind; template?: TemplateId; cover?: Cover; showCover?: boolean; word?: WordDocument; excel?: ExcelWorkbook; folderId?: string | null; workspaceId?: string; favorite?: boolean; trashedAt?: number; tags?: string[] };
+export type DocumentKind = 'pdf' | 'word' | 'excel' | 'presentation';
+export type DocumentProject = { id: string; title: string; content: string; updatedAt: number; kind?: DocumentKind; template?: TemplateId; cover?: Cover; showCover?: boolean; word?: WordDocument; excel?: ExcelWorkbook; deck?: Deck; folderId?: string | null; workspaceId?: string; favorite?: boolean; trashedAt?: number; tags?: string[] };
 export const projectKind = (project: DocumentProject): DocumentKind => project.kind || 'pdf';
 export function projectSearchText(project: DocumentProject) {
+  if (project.kind === 'presentation' && project.deck) return project.title + '\n' + JSON.stringify(project.deck.slides);
   if (project.kind === 'word' && project.word) return project.title + '\n' + wordText(project.word);
   if (project.kind === 'excel' && project.excel) return project.title + '\n' + project.excel.sheets.map(sheet =>
     sheet.name + '\n' + sheet.rows.map(row => row.map(cell => cell?.v ?? '').join(' ')).join('\n')).join('\n');
   return project.title + '\n' + project.content.replace(/<[^>]*>/g, ' ');
 }
 export function projectBytes(project: DocumentProject) {
-  const payload = project.kind === 'word' ? (project.word || '') : project.kind === 'excel' ? (project.excel || '') : project.content;
+  const payload = project.kind === 'presentation' ? project.deck : project.kind === 'word' ? (project.word || '') : project.kind === 'excel' ? (project.excel || '') : project.content;
   return new TextEncoder().encode(JSON.stringify(payload)).length;
 }
 export const defaultCover: Cover = {

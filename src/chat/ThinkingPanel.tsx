@@ -60,7 +60,7 @@ export function ThinkingPanel({reasoning, thinking, active, seconds, startedAt, 
   }, [reasoning, open, active]);
 
   if (!reasoning && !thinking) return null;
-  const label = seconds ? 'Thought for ' + seconds + 's' : 'Thinking';
+  const label = seconds ? 'Thought for '+seconds+'s' : 'Thinking';
   return <div className="chat-thinking" dir="ltr">
     <button type="button" className="chat-thinking-toggle" aria-expanded={open} aria-controls={id}
       onClick={() => {
@@ -81,7 +81,7 @@ export function ThinkingPanel({reasoning, thinking, active, seconds, startedAt, 
             const el = e.currentTarget;
             if (active) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
           }}>
-          {reasoning && <div className="chat-thinking-steps">
+          {reasoning && <div className="chat-thinking-steps" dir={textDirection(reasoning, 'ltr')}>
             <ChatMarkdown text={reasoning} direction={textDirection(reasoning, 'ltr')} streaming={active}/>
           </div>}
         </div>

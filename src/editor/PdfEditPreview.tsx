@@ -17,6 +17,7 @@ import {
   type PdfBlockDrag, type PdfBlockId,
 } from './pdfBlocks';
 import { readImageFile } from './imageTools';
+import {useAgentSelection} from '../agent/selection';
 
 const palette: {id: PdfBlockId; label: string; Icon: typeof Heading1}[] = [
   {id: 'title', label: 'Title', Icon: Heading1},
@@ -69,6 +70,17 @@ export default function PdfEditPreview({ project, expanded, onToggleExpanded, on
     editorProps: { attributes: { class: 'prose', dir: 'auto', 'aria-label': t('Document content') } },
     onUpdate: ({ editor }) => { const html = editor.getHTML(); emitted.current = html; onChange(html); },
   });
+  const range=editor?.state.selection;
+  const setSelection=useAgentSelection(s=>s.setSelection);
+  useEffect(()=>{
+    if(!editor||!range||range.empty||!range.$from.sameParent(range.$to)||!range.$from.parent.isTextblock){setSelection(null);return;}
+    const {from,to}=range,text=editor.state.doc.textBetween(from,to);
+    setSelection({projectId:project.id,label:'PDF',text,replace:value=>{
+      if(editor.isDestroyed||editor.state.doc.textBetween(from,to)!==text)throw Error('Selection changed');
+      editor.view.dispatch(editor.state.tr.insertText(value,from,to));
+    }});
+    return ()=>setSelection(null);
+  },[editor,range,project.id,setSelection]);
   useEffect(() => {
     if (!editor) return;
     editor.setOptions({ editorProps: { attributes: { class: 'prose', dir: 'auto', 'aria-label': t('Document content') } } });
