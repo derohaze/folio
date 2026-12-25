@@ -1,0 +1,13 @@
+{
+  "provider": "nous",
+  "baseUrl": "https://nousai.site/api/v1",
+  "defaultModel": "nous/deepseek-v4.1-flash-1214-free",
+  "reasoningEffort": "high",
+  "models": [
+    {
+      "id": "nous/deepseek-v4.1-flash-1214-free",
+      "label": "DeepSeek V4.1 Flash 1214 Free",
+      "reasoning": true
+    }
+  ]
+}

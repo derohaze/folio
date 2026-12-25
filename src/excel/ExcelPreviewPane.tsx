@@ -21,7 +21,7 @@ export function ExcelPreviewPane({ workbook, expanded, onToggleExpanded, onClose
           aria-label={t(expanded ? 'Show beside editor' : 'Reading view')}>
           {expanded ? <Panel/> : <Expand/>}<span>{t(expanded ? 'Show beside editor' : 'Reading view')}</span>
         </button>
-        <button className="icon-btn" title={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
+        <button className="icon-btn" data-tip={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
       </div>
     </div>
     <div className="preview-template" dir={dir}>

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { TemplateId } from '../templates/report';
 
-export type Section = 'home' | 'templates' | 'favorites' | 'recent' | 'trash' | 'editor' | 'settings';
+export type Section = 'home' | 'documents' | 'templates' | 'favorites' | 'recent' | 'trash' | 'editor' | 'settings';
 export type Workspace = { id: string; name: string };
 type LocationHistory = { entries: (string | null)[]; index: number };
 type WorkspaceState = {
@@ -51,22 +51,22 @@ export const useWorkspace = create<WorkspaceState>()(persist((set, get) => ({
   setSection: section => set({section, search: '', tag: null, filter: 'all'}),
   setWorkspace: workspaceId => {
     const location = get().locations[workspaceId] || null;
-    set({workspaceId, section: 'home', search: '', tag: null, filter: 'all', history: {entries: [location], index: 0}});
+    set({workspaceId, section: 'documents', search: '', tag: null, filter: 'all', history: {entries: [location], index: 0}});
   },
   addWorkspace: name => {
     const id = crypto.randomUUID();
-    set(s => ({workspaces: [...s.workspaces, {id, name}], workspaceId: id, section: 'home', search: '', tag: null,
+    set(s => ({workspaces: [...s.workspaces, {id, name}], workspaceId: id, section: 'documents', search: '', tag: null,
       filter: 'all', history: {entries: [null], index: 0}}));
   },
   renameWorkspace: name => set(s => ({workspaces: s.workspaces.map(w => w.id === s.workspaceId ? {...w, name} : w)})),
   goFolder: id => set(s => {
     const entries = [...s.history.entries.slice(0, s.history.index + 1), id];
-    return {section: 'home', locations: {...s.locations, [s.workspaceId]: id}, search: '', tag: null, filter: 'all',
+    return {section: 'documents', locations: {...s.locations, [s.workspaceId]: id}, search: '', tag: null, filter: 'all',
       history: {entries, index: entries.length - 1}};
   }),
   navigateHistory: delta => set(s => {
     const index = Math.max(0, Math.min(s.history.entries.length - 1, s.history.index + delta));
-    return {section: 'home', locations: {...s.locations, [s.workspaceId]: s.history.entries[index]}, search: '', tag: null,
+    return {section: 'documents', locations: {...s.locations, [s.workspaceId]: s.history.entries[index]}, search: '', tag: null,
       history: {...s.history, index}};
   }),
   toggleExpanded: id => set(s => ({expanded: s.expanded.includes(id) ? s.expanded.filter(x => x !== id) : [...s.expanded, id]})),
@@ -79,8 +79,8 @@ export const useWorkspace = create<WorkspaceState>()(persist((set, get) => ({
   toggleSidebar: () => set(s => ({sidebarCollapsed: !s.sidebarCollapsed})),
   setView: view => set({view}), setSort: sort => set({sort}), setFilter: filter => set({filter}),
   setSidebarTab: sidebarTab => set({sidebarTab, tag: null}),
-  setTag: tag => set({tag, section: 'home', search: ''}),
-  setSearch: search => set({search, ...(search ? {section: 'home' as const, tag: null} : {})}),
+  setTag: tag => set({tag, section: 'documents', search: ''}),
+  setSearch: search => set({search, ...(search ? {section: 'documents' as const, tag: null} : {})}),
 }), {
   name: 'folio-workspace-ui-v1',
   version: 2,

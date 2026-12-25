@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useWorkspace } from './store';
+import { useChats } from '../chat/chatStore';
 import type { WorkspaceActions } from './WorkspaceFrame';
 
 type MenuEntry = { key: string; label: string; icon: React.ReactNode; shortcut?: string; danger?: boolean; disabled?: boolean; action: () => void }
@@ -35,6 +36,10 @@ export function AppContextMenu({ actions }: { actions: WorkspaceActions }) {
   useEffect(() => {
     function appItems(): MenuEntry[] {
       const s = useWorkspace.getState();
+      if (s.section === 'home') return [
+        {key:'new-chat', label:t('New chat'), icon:<Plus/>, action:() => useChats.getState().newChat()},
+        {key:'sidebar', label:t(s.sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'), icon:<PanelLeft/>, action:() => s.toggleSidebar()},
+      ];
       const parent = s.locations[s.workspaceId] || null;
       return [
         { key: 'new-document', label: t('New document'), icon: <FilePlus2/>, action: () => actions.create('document', parent) },
@@ -123,6 +128,7 @@ export function AppContextMenu({ actions }: { actions: WorkspaceActions }) {
       if (e.defaultPrevented) return;
       const target = e.target instanceof Element ? e.target : null;
       if (!target) return;
+      if (target.closest('[data-chat-context]')) return;
       if (target.closest('[data-app-context-menu]')) { e.preventDefault(); setMenu(null); return; }
       if (target.closest('[role="menu"], [data-radix-popper-content-wrapper]')) return;
       e.preventDefault();

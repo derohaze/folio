@@ -48,7 +48,7 @@ function SettingsPage({ onBack }: { onBack: () => void }) {
       { label: t('Accent color'), description: t('Changes buttons, highlights and focus rings across the app.'),
         control: <div className="accent-choices" role="group" aria-label={t('Accent color')}>{accents.map(accent =>
           <button type="button" key={accent.id} className={'accent-choice ' + (settings.accent === accent.id ? 'chosen' : '')}
-            aria-pressed={settings.accent === accent.id} aria-label={t(accent.label)} title={t(accent.label)}
+            aria-pressed={settings.accent === accent.id} aria-label={t(accent.label)} data-tip={t(accent.label)}
             onClick={() => settings.update({ accent: accent.id })}><i style={{ background: accent.color }}/></button>)}</div> },
       { label: t('Reduce motion'), description: t('Turn off most animations and transitions.'),
         control: <Switch checked={settings.reduceMotion} onChange={reduceMotion => settings.update({ reduceMotion })}

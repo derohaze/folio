@@ -171,7 +171,7 @@ export default function PdfEditPreview({ project, expanded, onToggleExpanded, on
           aria-label={t(expanded ? 'Show beside editor' : 'Reading view')}>
           {expanded ? <Panel/> : <Expand/>}<span>{t(expanded ? 'Show beside editor' : 'Reading view')}</span>
         </button>
-        <button className="icon-btn" title={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
+        <button className="icon-btn" data-tip={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
       </div>
     </div>
     <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/webp" style={{display:'none'}}
@@ -181,7 +181,7 @@ export default function PdfEditPreview({ project, expanded, onToggleExpanded, on
     <div className="live-palette" role="group" aria-label={t('Components')}>
       {palette.map(({id, label, Icon}) => <button key={id} type="button" className="live-tile" draggable={id !== 'image'}
         onDragStart={e => { if (id === 'image') { e.preventDefault(); return; } start(e, {kind: 'insert', id}); }}
-        onDragEnd={stop} onClick={() => add(id)} title={t(label)}><Icon size={14}/><span>{t(label)}</span></button>)}
+        onDragEnd={stop} onClick={() => add(id)} data-tip={t(label)}><Icon size={14}/><span>{t(label)}</span></button>)}
       <span className="live-note">{t('Type directly on the page, drag a component, or drop an image.')}</span>
     </div>
     {selectedImage && <div className="live-image-bar" role="toolbar" aria-label={t('Image settings')}>
@@ -194,10 +194,10 @@ export default function PdfEditPreview({ project, expanded, onToggleExpanded, on
       <div className="live-image-align" role="group" aria-label={t('Alignment')}>
         {([['left', AlignLeft, 'Align left'], ['center', AlignCenter, 'Align center'], ['right', AlignRight, 'Align right']] as const).map(([align, Icon, label]) =>
           <button key={align} type="button" className={selectedImage.align === align ? 'active' : ''}
-            aria-pressed={selectedImage.align === align} title={t(label)} aria-label={t(label)}
+            aria-pressed={selectedImage.align === align} data-tip={t(label)} aria-label={t(label)}
             onClick={() => updateSelectedImage({ pdfAlign: align })}><Icon size={15}/></button>)}
       </div>
-      <button type="button" className="live-image-remove" title={t('Remove image')} aria-label={t('Remove image')}
+      <button type="button" className="live-image-remove" data-tip={t('Remove image')} aria-label={t('Remove image')}
         onClick={removeSelectedImage}><Trash2 size={14}/>{t('Remove')}</button>
     </div>}
     {canCover && <div className="live-cover-bar" role="toolbar" aria-label={t('Cover page')}>

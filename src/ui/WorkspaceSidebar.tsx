@@ -90,7 +90,7 @@ export function WorkspaceSidebar(props: Props) {
     return <>
       {folders.map((f, index) => <div key={f.id} className="tree-entry" style={{'--item-index': index} as React.CSSProperties}>
         {menu({type:'folder', id:f.id}, <button className={'tree-row folder-row ' + (dropTarget === f.id ? 'drop-target' : '')}
-          style={{paddingLeft: 8 + depth * 14}} title={f.name} aria-expanded={expanded.has(f.id)}
+          style={{paddingLeft: 8 + depth * 14}} data-tip={f.name} aria-expanded={expanded.has(f.id)}
           draggable onDragStart={e => drag(e, {type:'folder', id:f.id})} onDragEnd={() => setDropTarget(undefined)}
           {...dropProps(f.id)} onClick={() => toggle(f.id)}>
           {expanded.has(f.id) ? <Down size={12}/> : <Right size={12}/>}
@@ -102,7 +102,7 @@ export function WorkspaceSidebar(props: Props) {
       </div>)}
       {projects.map((p, index) => <div key={p.id} className="tree-entry" style={{'--item-index': index} as React.CSSProperties}>
         {menu({type:'project', id:p.id}, <button className={'tree-row project-row ' + (props.selected === p.id ? 'selected' : '')}
-          style={{paddingLeft: 8 + depth * 14 + (depth ? 12 : 0)}} title={p.title} draggable
+          style={{paddingLeft: 8 + depth * 14 + (depth ? 12 : 0)}} data-tip={p.title} draggable
           onDragStart={e => drag(e, {type:'project', id:p.id})} onDragEnd={() => setDropTarget(undefined)}
           onClick={() => props.onSelect(p.id)}>
           <File size={16}/><span dir="auto">{p.title}</span>{props.selected === p.id && <i className="selected-dot"/>}
@@ -115,7 +115,7 @@ export function WorkspaceSidebar(props: Props) {
     <button className="new-project" onClick={() => props.onNewProject(null)}><Edit/> <span>{t('New project')}</span></button>
     <div className="side-section">
       <div className={'section-label ' + (dropTarget === null ? 'drop-target' : '')} {...dropProps(null)}>
-        <span>{t('Projects')}</span><button className="icon-btn" title={t('New folder')} aria-label={t('New folder')} onClick={() => props.onNewFolder(null)}><FolderAdd size={16}/></button>
+        <span>{t('Projects')}</span><button className="icon-btn" data-tip={t('New folder')} aria-label={t('New folder')} onClick={() => props.onNewFolder(null)}><FolderAdd size={16}/></button>
       </div>
       <nav aria-label={t('Projects')} className={'tree-root ' + (dropTarget === null ? 'root-drop' : '')} {...dropProps(null)}>{tree(null, 0)}</nav>
     </div>

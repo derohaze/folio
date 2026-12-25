@@ -10,6 +10,8 @@ use std::io::Read;
 use std::sync::Mutex;
 use std::{fs, path::PathBuf, process::Command};
 use tauri::{Manager, State};
+mod nous;
+mod chat_memory;
 
 /// One open SQLite connection for the whole app, so every autosave is a single fast write.
 struct Db(Mutex<Connection>);
@@ -256,7 +258,9 @@ fn database(app: &tauri::AppHandle) -> Result<(Connection, DbKey), String> {
          PRAGMA synchronous=FULL;
          PRAGMA busy_timeout=3000;
          CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, data TEXT NOT NULL);
-         CREATE TABLE IF NOT EXISTS folders (id TEXT PRIMARY KEY, data TEXT NOT NULL);",
+         CREATE TABLE IF NOT EXISTS folders (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS chat_records (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS agent_memories (id TEXT PRIMARY KEY, data TEXT NOT NULL);",
     )
     .map_err(|e| e.to_string())?;
     migrate_previous_install(&mut db, &dir)?;
@@ -462,6 +466,7 @@ fn write_pdf(path: String, bytes: Vec<u8>) -> Result<(), String> {
 
 fn main() {
     tauri::Builder::default().plugin(tauri_plugin_dialog::init())
+        .manage(nous::NousRequests::default())
         .setup(|app| {
             let (db, key) = database(app.handle()).map_err(std::io::Error::other)?;
             app.manage(Db(Mutex::new(db)));
@@ -480,7 +485,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_projects, save_project, delete_project, list_folders, save_folder, delete_folder, render_pdf, write_pdf])
+        .invoke_handler(tauri::generate_handler![list_projects, save_project, delete_project, list_folders, save_folder, delete_folder, render_pdf, write_pdf, nous::nous_chat, nous::nous_cancel, nous::nous_title, nous::nous_summarize, chat_memory::memory_list, chat_memory::memory_save, chat_memory::memory_delete])
         .run(tauri::generate_context!()).expect("error running Folio");
 }
 

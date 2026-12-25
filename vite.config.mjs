@@ -5,6 +5,8 @@ import { execFileSync, execFile } from 'node:child_process';
 import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { nousDev } from './scripts/nous-dev.mjs';
+import { chatMemoryDev } from './scripts/chat-memory-dev.mjs';
 
 function localPdf() {
   return { name: 'local-pdf', configureServer(server) {
@@ -34,7 +36,7 @@ function localPdf() {
 }
 export default defineConfig({
   cacheDir: 'node_modules/.vite-folio',
-  plugins: [react(), tailwindcss(), localPdf()],
+  plugins: [react(), tailwindcss(), localPdf(), nousDev(), chatMemoryDev()],
   build: {
     rollupOptions: {
       output: {
