@@ -186,7 +186,7 @@ jobs:
               if ($tagCommit -ne $env:GITHUB_SHA) { $tag = "v$version-build.$env:GITHUB_RUN_NUMBER" }
             }
           }
-          $title = if ($signed) { "Folio v$version" } else { "Folio v$version (unsigned build)" }
+          $title = "Folio v$version"
           "tag=$tag" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
           "signed=$($signed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
