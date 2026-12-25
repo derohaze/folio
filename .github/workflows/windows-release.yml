@@ -15,6 +15,7 @@ jobs:
     runs-on: windows-latest
     outputs:
       unsigned_artifact_id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +23,12 @@ jobs:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
+      - name: Read release version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content brand.json | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
       - name: Check release version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
@@ -63,10 +70,13 @@ jobs:
 
   sign:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     permissions:
       actions: read
+    outputs:
+      signed: ${{ steps.config.outputs.available }}
+      version: ${{ steps.config.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - name: Check SignPath configuration
@@ -77,13 +87,14 @@ jobs:
           SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
         shell: pwsh
         run: |
+          $version = (Get-Content brand.json | ConvertFrom-Json).version
+          "version=$version" >> $env:GITHUB_OUTPUT
           if (-not $env:SIGNPATH_API_TOKEN -or -not $env:SIGNPATH_ORGANIZATION_ID -or -not $env:SIGNPATH_PROJECT_SLUG) {
             'available=false' >> $env:GITHUB_OUTPUT
-            Write-Warning 'SignPath is not configured yet. Set SIGNPATH_API_TOKEN secret and SIGNPATH_ORGANIZATION_ID / SIGNPATH_PROJECT_SLUG repository variables. Release publishing will be blocked.'
+            Write-Warning 'SignPath is not configured. The release job will publish an installer clearly marked UNSIGNED with explicit warnings. Configure SignPath secrets/variables to publish signed builds.'
             exit 0
           }
           'available=true' >> $env:GITHUB_OUTPUT
-          'version=' + (Get-Content brand.json | ConvertFrom-Json).version >> $env:GITHUB_OUTPUT
       - name: Download unsigned installer
         if: steps.config.outputs.available == 'true'
         uses: actions/download-artifact@v4
@@ -143,46 +154,118 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [build, sign]
     runs-on: windows-latest
     permissions:
       contents: write
       actions: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve release tag and title
+        id: meta
+        shell: pwsh
+        env:
+          SIGNED: ${{ needs.sign.outputs.signed }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $version = (Get-Content brand.json | ConvertFrom-Json).version
+          $signed = $env:SIGNED -eq 'true'
+          $tag = "v$version"
+          if ($env:REF_TYPE -eq 'tag') {
+            $tag = $env:REF_NAME
+            if ($tag -ne "v$version") { throw 'Tag must match brand.json version' }
+          } else {
+            git fetch --tags --force origin | Out-Null
+            git rev-parse -q --verify "refs/tags/$tag" | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+              $tagCommit = (git rev-list -n 1 "refs/tags/$tag").Trim()
+              if ($tagCommit -ne $env:GITHUB_SHA) { $tag = "v$version-build.$env:GITHUB_RUN_NUMBER" }
+            }
+          }
+          $title = if ($signed) { "Folio v$version" } else { "Folio v$version (unsigned build)" }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "signed=$($signed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "title=$title" >> $env:GITHUB_OUTPUT
+      - name: Download unsigned installer
+        uses: actions/download-artifact@v4
+        with:
+          name: folio-windows-x64-unsigned
+          path: release-unsigned
+      - name: Download signed installer
+        if: needs.sign.outputs.signed == 'true'
+        uses: actions/download-artifact@v4
         with:
           name: folio-windows-x64-signed
-          path: release-assets
-      - name: Verify signature before publishing
+          path: release-signed
+      - name: Prepare release assets
         shell: pwsh
+        env:
+          IS_SIGNED: ${{ steps.meta.outputs.signed }}
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          $file = 'release-assets/Folio-windows-x64-setup.exe'
-          if (-not (Test-Path $file)) { throw 'The signed installer is missing. Release is blocked until SignPath signing succeeds.' }
-          $sig = Get-AuthenticodeSignature $file
-          Write-Host "Signature status: $($sig.Status) — $($sig.StatusMessage)"
-          if ($sig.Status -ne 'Valid') { throw "Refusing to publish an invalid signature: $($sig.Status)" }
-          if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Subject -notmatch 'SignPath Foundation') { throw "Refusing to publish: unexpected signer $($sig.SignerCertificate.Subject)" }
-          if (-not $sig.TimeStamperCertificate) { throw 'Refusing to publish: no trusted timestamp.' }
-          $sig.SignerCertificate | Format-List Subject, Issuer, Thumbprint, NotBefore, NotAfter | Out-String | Write-Host
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } | Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $signtool) { throw 'signtool.exe was not found on the runner.' }
-          & $signtool.FullName verify /pa /all /v $file
-          if ($LASTEXITCODE -ne 0) { throw 'signtool verification failed.' }
-          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
-          $expected = ("$hash  Folio-windows-x64-setup.exe")
-          $actual = (Get-Content release-assets/SHA256SUMS.txt -Raw).Trim()
-          if ($actual -ne $expected) { throw 'SHA256SUMS.txt does not match the signed installer.' }
-          Write-Host "Verified SHA256: $hash"
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          $signed = $env:IS_SIGNED -eq 'true'
+          if ($signed) {
+            $file = 'release-signed/Folio-windows-x64-setup.exe'
+            if (-not (Test-Path $file)) { throw 'The signed installer is missing.' }
+            $sig = Get-AuthenticodeSignature $file
+            Write-Host "Signature status: $($sig.Status) — $($sig.StatusMessage)"
+            if ($sig.Status -ne 'Valid') { throw "Refusing to publish an invalid signature: $($sig.Status)" }
+            if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Subject -notmatch 'SignPath Foundation') { throw "Refusing to publish: unexpected signer $($sig.SignerCertificate.Subject)" }
+            if (-not $sig.TimeStamperCertificate) { throw 'Refusing to publish: no trusted timestamp.' }
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw 'signtool.exe was not found on the runner.' }
+            & $signtool.FullName verify /pa /all /v $file
+            if ($LASTEXITCODE -ne 0) { throw 'signtool verification failed.' }
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            $expected = "$hash  Folio-windows-x64-setup.exe"
+            $actual = (Get-Content release-signed/SHA256SUMS.txt -Raw).Trim()
+            if ($actual -ne $expected) { throw 'SHA256SUMS.txt does not match the signed installer.' }
+            Copy-Item $file release-assets/Folio-windows-x64-setup.exe
+            Copy-Item release-signed/SHA256SUMS.txt release-assets/SHA256SUMS.txt
+            @"
+          Automated build of Folio v$($env:VERSION) from commit $($env:GITHUB_SHA).
+
+          **Status: SIGNED AND VERIFIED.** The installer has a valid Authenticode signature from SignPath Foundation, a trusted timestamp, and a verified certificate chain. SHA-256 checksum is in SHA256SUMS.txt.
+
+          SmartScreen reputation is separate from signature validity and may take time to build.
+          "@ | Set-Content -Encoding utf8 release-notes.md
+          } else {
+            $file = 'release-unsigned/Folio-windows-x64-setup.exe'
+            if (-not (Test-Path $file)) { throw 'The unsigned installer is missing.' }
+            Copy-Item $file release-assets/Folio-windows-x64-setup-UNSIGNED.exe
+            $hash = (Get-FileHash release-assets/Folio-windows-x64-setup-UNSIGNED.exe -Algorithm SHA256).Hash.ToLower()
+            "$hash  Folio-windows-x64-setup-UNSIGNED.exe" | Set-Content -Encoding ascii release-assets/SHA256SUMS.txt
+            @"
+          Automated build of Folio v$($env:VERSION) from commit $($env:GITHUB_SHA).
+
+          **Status: UNSIGNED BUILD — SmartScreen warning still expected.** Code signing (SignPath) is not configured for this repository, or the project is not approved for a signing certificate. Windows may show "Unknown publisher" or a SmartScreen warning. This release does not claim to be signed.
+
+          Download Folio-windows-x64-setup-UNSIGNED.exe and compare its SHA-256 hash with SHA256SUMS.txt. When signing credentials are configured, the workflow automatically publishes the signed installer instead.
+          "@ | Set-Content -Encoding utf8 release-notes.md
+          }
+          Get-ChildItem release-assets | Select-Object Name, Length
       - name: Publish release assets
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          TITLE: ${{ steps.meta.outputs.title }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --verify-tag --title "Folio $TAG" --generate-notes
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --latest
+          elif [ "$REF_TYPE" = "tag" ]; then
+            gh release create "$TAG" --verify-tag --title "$TITLE" --notes-file release-notes.md --latest
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes-file release-notes.md --latest
           fi
           gh release upload "$TAG" release-assets/* --clobber
+          echo "Published $TAG ($TITLE)"

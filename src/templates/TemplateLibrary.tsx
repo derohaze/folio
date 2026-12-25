@@ -58,7 +58,7 @@ function TemplatePreview({id, label, onClose, onUse}: {
     void templatePreviewPdf(id).then(pdf => { if (live) setData(pdf); }).catch(() => { if (live) setError(true); });
     return () => { live = false; };
   }, [id, attempt]);
-  return <Modal title={t(label)} onClose={onClose} className="template-preview-dialog">
+  return <Modal title={t(label)} onClose={onClose} className="template-preview-dialog" testId={`template-preview:pdf:${id}`}>
     <div className="template-preview-body">
       {error ? <div className="preview-message" role="alert">{t('Preview unavailable')}
         <button className="secondary" onClick={() => setAttempt(n => n + 1)}>{t('Retry')}</button></div> :
@@ -77,7 +77,7 @@ function WordTemplatePreview({id, onClose, onUse}: {id: string; onClose: () => v
   const {t, language} = useI18n();
   const tpl = wordTemplate(id);
   const doc = useMemo(() => wordFromTemplate(id, language), [id, language]);
-  return <Modal title={t(tpl.label)} onClose={onClose} className="template-preview-dialog office-preview-dialog">
+  return <Modal title={t(tpl.label)} onClose={onClose} className="template-preview-dialog office-preview-dialog" testId={`template-preview:word:${id}`}>
     <div className="template-preview-body office-preview-scroll">
       <div className="office-preview-pad"><WordPreview doc={doc}/></div>
     </div>
@@ -92,7 +92,7 @@ function ExcelTemplatePreview({id, onClose, onUse}: {id: string; onClose: () => 
   const {t, language} = useI18n();
   const tpl = excelTemplates.find(item => item.id === id) || excelTemplates[0];
   const workbook = useMemo(() => excelFromTemplate(id, language), [id, language]);
-  return <Modal title={t(tpl.label)} onClose={onClose} className="template-preview-dialog office-preview-dialog">
+  return <Modal title={t(tpl.label)} onClose={onClose} className="template-preview-dialog office-preview-dialog" testId={`template-preview:excel:${id}`}>
     <div className="template-preview-body office-preview-scroll">
       <ExcelSheetPreviewCustom workbook={workbook}/>
     </div>
@@ -165,7 +165,7 @@ export function TemplateLibrary({onUse}: {onUse: (kind: TemplateUseKind, id: str
       </div>
       {folder === 'pdf' && <div className="library-grid">{templateCatalog.map(({id, label}) => {
         const options = {isDefault: defaultId === id, preview: () => setPreviewId(id), create: () => onUse('pdf', id), setDefault: () => setDefault(id)};
-        return <Context.Root key={id}><Context.Trigger asChild><article className="library-card">
+        return <Context.Root key={id}><Context.Trigger asChild><article className="library-card" data-template-key={`pdf:${id}`}>
           <button className="library-open" onClick={options.preview} aria-label={t('Preview') + ' · ' + t(label)}>
             <TemplateThumbnail id={id}/><strong>{t(label)}</strong>
             <span className="template-page-count">{countLabel(templateImages[id].length, 'page')}</span>
@@ -183,7 +183,7 @@ export function TemplateLibrary({onUse}: {onUse: (kind: TemplateUseKind, id: str
       {folder === 'word' && <div className="library-grid">{wordTemplates.map(tpl => {
         const doc = wordFromTemplate(tpl.id, language);
         const pages = wordPages(doc).length + (tpl.showCover ? 1 : 0);
-        return <article key={tpl.id} className="library-card">
+        return <article key={tpl.id} className="library-card" data-template-key={`word:${tpl.id}`}>
           <button className="library-open" onClick={() => setWordPreview(tpl.id)} aria-label={t('Preview') + ' · ' + t(tpl.label)}>
             <WordThumb id={tpl.id}/><strong>{t(tpl.label)}</strong>
             <span className="template-page-count">{countLabel(pages, 'page')}</span>
@@ -198,7 +198,7 @@ export function TemplateLibrary({onUse}: {onUse: (kind: TemplateUseKind, id: str
       })}</div>}
 
       {folder === 'excel' && <div className="library-grid">{excelTemplates.map(tpl => {
-        return <article key={tpl.id} className="library-card">
+        return <article key={tpl.id} className="library-card" data-template-key={`excel:${tpl.id}`}>
           <button className="library-open" onClick={() => setExcelPreview(tpl.id)} aria-label={t('Preview') + ' · ' + t(tpl.label)}>
             <ExcelThumb id={tpl.id}/><strong>{t(tpl.label)}</strong>
             <span className="template-page-count">{countLabel(tpl.sheets.length, 'sheet')}</span>

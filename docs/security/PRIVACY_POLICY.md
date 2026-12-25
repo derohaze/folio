@@ -9,7 +9,7 @@ or the person installing or operating it.
 ## Data stored on the device
 
 * Documents, folders, templates and workspace settings are stored only on your device.
-* On desktop, documents and folders are stored in a local SQLite database in the app data folder (`com.folio.desktop`). Each record is encrypted with AES-256-GCM before it is written to the database. The encryption key is generated on first run and stored in the per-user app data folder (`folio.key`).
+* On desktop, documents and folders are stored in a local SQLite database in the app data folder (`com.folio.desktop`). Each record is encrypted with AES-256-GCM before it is written to the database. The encryption key is generated on first run. On Windows it is sealed with the system Data Protection API (DPAPI) for the current Windows user before it is stored in the per-user app data folder (`folio.key`), so another Windows user or a copied key file alone cannot unlock it. Keys saved as plain text by older builds are re-sealed automatically on first start, and existing encrypted records stay readable. On macOS and Linux the key file stays in the app data folder with owner-only permissions.
 * The app does not create accounts, does not include analytics, advertising or crash-reporting SDKs, and does not send telemetry.
 
 ## Network access

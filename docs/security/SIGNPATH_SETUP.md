@@ -1,17 +1,20 @@
 # SignPath Foundation setup — Folio
 
-Status: **SIGNING CONFIGURED / PENDING EXTERNAL APPROVAL**.
+Status: **SIGNING NOT AVAILABLE UNDER CURRENT LICENSE**.
 
-SignPath Foundation has not approved Folio in this repository. Do not claim that a
-build is signed, and do not publish a release as signed, until SignPath approves the
-project and the workflow completes with valid signature verification.
+SignPath Foundation requires an OSI-approved open-source license. Folio now uses
+the PolyForm Noncommercial License 1.0.0, which is not OSI-approved, so the
+Foundation application cannot be approved unless the license changes. Keep the
+workflow configuration for a signing certificate/service, but do not claim that
+any build is signed until a signature is actually verified. Without signing, every
+release is published as an explicitly marked `UNSIGNED` build.
 
 ## 1. Eligibility check (prepared)
 
 | Requirement (signpath.org/terms.html) | Folio status |
 | --- | --- |
 | No malware / unwanted programs | Yes — local-first document editor; no telemetry or bypass tools |
-| OSI-approved license, no commercial dual license | Added MIT `LICENSE` (owner must confirm) |
+| OSI-approved license, no commercial dual license | Not met — PolyForm Noncommercial 1.0.0 is not OSI-approved |
 | No proprietary components | Yes — only open-source dependencies; Typst is downloaded unchanged from upstream and hash-verified |
 | Actively maintained and already released | Public repository with GitHub Releases; owner must confirm active maintenance |
 | Documented functionality | README + app UI |
@@ -25,7 +28,7 @@ project and the workflow completes with valid signature verification.
 
 1. Sign in at https://signpath.org/ with the GitHub account `derohaze` (MFA enabled).
 2. Apply for the free Open Source plan for `https://github.com/derohaze/folio`.
-3. Provide project description, homepage/download page (`GitHub Releases`), license (`MIT`), and point to `docs/security/CODE_SIGNING_POLICY.md` and `docs/security/PRIVACY_POLICY.md`.
+3. Provide project description, homepage/download page (`GitHub Releases`), license (must be OSI-approved), and point to `docs/security/CODE_SIGNING_POLICY.md` and `docs/security/PRIVACY_POLICY.md`.
 4. Confirm legal authority to agree to the SignPath Foundation conditions on behalf of the project.
 5. Wait for approval e-mail. Approval is manual and can take days or weeks; eligibility is not guaranteed.
 
@@ -55,7 +58,7 @@ Never put the token in the repository. The workflow reads it only from secrets.
 
 ## 5. Release flow (automated)
 
-1. Push a tag `v<brand.json version>`.
+1. Push to `main` or push a tag `v<brand.json version>`. Every push to `main` builds and releases the latest commit automatically.
 2. `build` job builds the unsigned installer and uploads `folio-windows-x64-unsigned`.
 3. `sign` job submits the artifact to SignPath with `version`, waits for completion, then verifies:
    * `Get-AuthenticodeSignature` → `Status = Valid`, signer subject contains `SignPath Foundation`, timestamp present.
@@ -65,8 +68,9 @@ Never put the token in the repository. The workflow reads it only from secrets.
 4. `release` job re-verifies the signed installer and the checksum file, then uploads the signed installer and `SHA256SUMS.txt` to the GitHub Release. If the signature is missing or invalid, the job fails and nothing is published.
 
 If `SIGNPATH_API_TOKEN` or the required variables are missing, the `sign` job
-reports a warning, and the `release` job fails because the signed artifact does
-not exist. This is intentional: an unsigned build is never published as signed.
+reports a warning, and the `release` job publishes the installer as
+`Folio-windows-x64-setup-UNSIGNED.exe` with an explicit unsigned warning and
+checksum. An unsigned build is never published as signed.
 
 ## 6. After the first signed release
 

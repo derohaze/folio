@@ -15,9 +15,12 @@ use tauri::{Manager, State};
 struct Db(Mutex<Connection>);
 
 /// 256-bit key used to encrypt every record before it reaches the SQLite file.
-/// The key lives beside the database in the per-user app data folder and is never written to the database.
+/// On Windows the key is sealed with DPAPI for the current user before it is stored.
+/// Other systems keep the key file with owner-only permissions. The key is never written to the database.
 struct Vault(DbKey);
 const ENC_PREFIX: &str = "enc:v1:";
+const KEY_FILE: &str = "folio.key";
+const DPAPI_PREFIX: &str = "dpapi:v1:";
 type DbKey = [u8; 32];
 
 fn hex_encode(bytes: &[u8]) -> String {
@@ -29,26 +32,140 @@ fn hex_decode(text: &str) -> Result<Vec<u8>, String> {
     (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).map_err(|_| "Invalid key file".into())).collect()
 }
 
-fn load_or_create_key(dir: &std::path::Path) -> Result<DbKey, String> {
-    let path = dir.join("folio.key");
-    if path.is_file() {
-        let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        let bytes = hex_decode(raw.trim())?;
-        if bytes.len() == 32 {
-            let mut key = [0u8; 32];
-            key.copy_from_slice(&bytes);
-            return Ok(key);
-        }
-        return Err("The local encryption key file is damaged.".into());
-    }
+fn parse_raw_key(text: &str) -> Result<DbKey, String> {
+    let bytes = hex_decode(text.trim())?;
+    if bytes.len() != 32 { return Err("The local encryption key file is damaged.".into()); }
     let mut key = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut key);
-    fs::write(&path, hex_encode(&key)).map_err(|e| e.to_string())?;
+    key.copy_from_slice(&bytes);
+    Ok(key)
+}
+
+/// Seals and unseals the key with Windows Data Protection API (current user scope).
+#[cfg(windows)]
+mod dpapi {
+    use super::DbKey;
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct DataBlob {
+        size: u32,
+        data: *mut u8,
+    }
+
+    #[link(name = "crypt32")]
+    extern "system" {
+        fn CryptProtectData(input: *const DataBlob, description: *const u16, entropy: *const DataBlob,
+            reserved: *mut c_void, prompt: *mut c_void, flags: u32, output: *mut DataBlob) -> i32;
+        fn CryptUnprotectData(input: *const DataBlob, description: *mut *mut u16, entropy: *const DataBlob,
+            reserved: *mut c_void, prompt: *mut c_void, flags: u32, output: *mut DataBlob) -> i32;
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LocalFree(handle: *mut c_void) -> *mut c_void;
+    }
+
+    const UI_FORBIDDEN: u32 = 0x1;
+    // Extra application binding on top of the Windows user account.
+    const ENTROPY: &[u8] = b"com.folio.desktop:db-key:v1";
+
+    fn blob(bytes: &mut [u8]) -> DataBlob {
+        DataBlob { size: bytes.len() as u32, data: bytes.as_mut_ptr() }
+    }
+
+    fn take_output(output: DataBlob) -> Vec<u8> {
+        if output.data.is_null() || output.size == 0 { return Vec::new(); }
+        let bytes = unsafe { std::slice::from_raw_parts(output.data, output.size as usize) }.to_vec();
+        unsafe { LocalFree(output.data as *mut c_void); }
+        bytes
+    }
+
+    fn failed(action: &str) -> String {
+        format!("Could not {action} the local encryption key with Windows DPAPI: {}", std::io::Error::last_os_error())
+    }
+
+    pub fn protect(key: &DbKey) -> Result<Vec<u8>, String> {
+        let mut key_bytes = *key;
+        let mut entropy_bytes = ENTROPY.to_vec();
+        let input = blob(&mut key_bytes);
+        let entropy = blob(&mut entropy_bytes);
+        let mut output = DataBlob { size: 0, data: std::ptr::null_mut() };
+        let ok = unsafe { CryptProtectData(&input, std::ptr::null(), &entropy, std::ptr::null_mut(), std::ptr::null_mut(), UI_FORBIDDEN, &mut output) };
+        if ok == 0 { return Err(failed("protect")); }
+        let bytes = take_output(output);
+        if bytes.is_empty() { return Err("Windows DPAPI returned an empty key.".into()); }
+        Ok(bytes)
+    }
+
+    pub fn unprotect(sealed: &[u8]) -> Result<Vec<u8>, String> {
+        let mut sealed_bytes = sealed.to_vec();
+        let mut entropy_bytes = ENTROPY.to_vec();
+        let input = blob(&mut sealed_bytes);
+        let entropy = blob(&mut entropy_bytes);
+        let mut output = DataBlob { size: 0, data: std::ptr::null_mut() };
+        let ok = unsafe { CryptUnprotectData(&input, std::ptr::null_mut(), &entropy, std::ptr::null_mut(), std::ptr::null_mut(), UI_FORBIDDEN, &mut output) };
+        if ok == 0 { return Err(failed("unlock")); }
+        Ok(take_output(output))
+    }
+}
+
+#[cfg(windows)]
+fn read_stored_key(contents: &str) -> Result<DbKey, String> {
+    if let Some(encoded) = contents.trim().strip_prefix(DPAPI_PREFIX) {
+        let sealed = hex_decode(encoded)?;
+        let opened = dpapi::unprotect(&sealed)?;
+        if opened.len() != 32 { return Err("The local encryption key file is damaged.".into()); }
+        let mut key = [0u8; 32];
+        key.copy_from_slice(&opened);
+        return Ok(key);
+    }
+    // Older builds stored the raw key as text. It is re-sealed by the caller below.
+    parse_raw_key(contents)
+}
+
+#[cfg(not(windows))]
+fn read_stored_key(contents: &str) -> Result<DbKey, String> {
+    parse_raw_key(contents)
+}
+
+fn write_key_file(path: &std::path::Path, contents: &str) -> Result<(), String> {
+    let staged = path.with_extension("key.tmp");
+    fs::write(&staged, contents).map_err(|e| e.to_string())?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
+        let _ = fs::set_permissions(&staged, fs::Permissions::from_mode(0o600));
     }
+    // Replacing the file in one step removes any legacy plaintext key left behind.
+    fs::rename(&staged, path).map_err(|e| e.to_string())
+}
+
+fn save_key(path: &std::path::Path, key: &DbKey) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let sealed = dpapi::protect(key)?;
+        write_key_file(path, &format!("{DPAPI_PREFIX}{}", hex_encode(&sealed)))
+    }
+    #[cfg(not(windows))]
+    {
+        write_key_file(path, &hex_encode(key))
+    }
+}
+
+fn load_or_create_key(dir: &std::path::Path) -> Result<DbKey, String> {
+    let path = dir.join(KEY_FILE);
+    if path.is_file() {
+        let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let key = read_stored_key(&raw)?;
+        #[cfg(windows)]
+        if !raw.trim().starts_with(DPAPI_PREFIX) {
+            // Migrate a legacy plaintext key in place without re-encrypting the data.
+            save_key(&path, &key)?;
+        }
+        return Ok(key);
+    }
+    let mut key = [0u8; 32];
+    rand::thread_rng().fill_bytes(&mut key);
+    save_key(&path, &key)?;
     Ok(key)
 }
 
@@ -439,6 +556,53 @@ mod tests {
         let first = load_or_create_key(dir.path()).unwrap();
         let second = load_or_create_key(dir.path()).unwrap();
         assert_eq!(first, second);
-        assert_eq!(fs::read_to_string(dir.path().join("folio.key")).unwrap().len(), 64);
+        let stored = fs::read_to_string(dir.path().join(KEY_FILE)).unwrap();
+        #[cfg(windows)]
+        {
+            assert!(stored.starts_with(DPAPI_PREFIX), "new keys must be sealed with DPAPI");
+            assert!(!stored.contains(&hex_encode(&first)), "the raw key must never be stored on disk");
+            let sealed = hex_decode(stored.trim().strip_prefix(DPAPI_PREFIX).unwrap()).unwrap();
+            assert_eq!(dpapi::unprotect(&sealed).unwrap(), first);
+            assert!(!fs::read_to_string(dir.path().join("folio.key.tmp")).is_ok(), "staging file must be removed");
+        }
+        #[cfg(not(windows))]
+        let _ = (stored, first);
+    }
+
+    #[test]
+    fn legacy_plaintext_key_is_migrated_to_protected_storage() {
+        let dir = tempfile::tempdir().unwrap();
+        let legacy: DbKey = [9u8; 32];
+        let path = dir.path().join(KEY_FILE);
+        fs::write(&path, hex_encode(&legacy)).unwrap();
+        let loaded = load_or_create_key(dir.path()).unwrap();
+        assert_eq!(loaded, legacy, "existing data must stay readable with the same key");
+        let stored = fs::read_to_string(&path).unwrap();
+        #[cfg(windows)]
+        {
+            assert!(stored.starts_with(DPAPI_PREFIX));
+            assert!(!stored.contains(&hex_encode(&legacy)), "legacy plaintext key must be removed");
+            assert_eq!(load_or_create_key(dir.path()).unwrap(), legacy);
+            // The migrated key still decrypts records written by the previous build.
+            let ciphertext = encrypt_record(&legacy, "projects", "p1", "{}").unwrap();
+            assert_eq!(decrypt_record(&load_or_create_key(dir.path()).unwrap(), "projects", "p1", &ciphertext).unwrap(), "{}");
+        }
+        #[cfg(not(windows))]
+        {
+            assert_eq!(stored, hex_encode(&legacy));
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn dpapi_sealed_key_is_bound_to_the_current_user_and_entropy() {
+        let key: DbKey = [11u8; 32];
+        let sealed = dpapi::protect(&key).unwrap();
+        assert!(!sealed.windows(32).any(|w| w == key));
+        assert_eq!(dpapi::unprotect(&sealed).unwrap(), key);
+        let mut tampered = sealed.clone();
+        let last = tampered.len() - 1;
+        tampered[last] ^= 0xff;
+        assert!(dpapi::unprotect(&tampered).is_err(), "a damaged DPAPI blob must fail");
     }
 }

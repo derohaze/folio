@@ -2,11 +2,15 @@
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-Folio is released as open source under the [MIT License](../../LICENSE). Windows
-binaries are signed only from builds produced by this repository's GitHub
-Actions workflow ([`.github/workflows/windows-release.yml`](../../.github/workflows/windows-release.yml)).
-No binary is signed from a developer machine, and no unsigned file is published
-as a signed release.
+Folio is released under the [PolyForm Noncommercial License 1.0.0](../../LICENSE)
+(free for non-commercial use; selling or commercial use is not permitted).
+This license is not OSI-approved, so SignPath Foundation eligibility is not
+currently met. If a signing service is configured, Windows binaries are signed
+only from builds produced by this repository's GitHub Actions workflow
+([`.github/workflows/windows-release.yml`](../../.github/workflows/windows-release.yml)).
+No binary is signed from a developer machine. Unsigned automated builds are
+published only with an explicit `UNSIGNED` file name and warning in the release
+notes, never as a signed release.
 
 ## Team roles and members
 

@@ -17,13 +17,17 @@
 
 Get **Folio-windows-x64-setup.exe** from the [latest release](https://github.com/derohaze/folio/releases/latest). The release also includes a SHA-256 checksum.
 
-The lightweight installer downloads the Typst PDF compiler from its official release on first PDF use and verifies its checksum. This requires an internet connection once. Documents and other workspace data stay on the device, encrypted at rest in the desktop app.
+The lightweight installer downloads the Typst PDF compiler from its official release on first PDF use and verifies its checksum. This requires an internet connection once. Documents and other workspace data stay on the device, encrypted at rest in the desktop app. On Windows, the key is sealed with the system Data Protection API (DPAPI) for the current user.
 
-Release signing is configured for SignPath Foundation and is pending approval; until a signed release is published, Windows may display a SmartScreen warning. Check the release page for the signature status before publishing.
+Code signing is not active yet because SignPath Foundation requires an OSI-approved open-source license, and Folio now uses a non-commercial license (see License below). Releases built from `main` are published automatically and marked **unsigned build** until a signing certificate is configured; Windows may display an unknown-publisher or SmartScreen warning. Check the release page for the signature status.
+
+## License
+
+Folio is free software for **non-commercial use only**, under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, study, change and share it for personal, educational, charitable, research or other non-commercial purposes. **You may not sell Folio, bundle it into a paid product, or use it commercially.** Anyone who receives a copy must receive the same license and copyright notice.
 
 ## Code signing policy
 
-**Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).**
+The signing workflow is prepared for [SignPath.io](https://about.signpath.io/) and the SignPath Foundation certificate, but SignPath Foundation requires an OSI-approved open-source license. The non-commercial license above is not OSI-approved, so Foundation signing is not currently available. The workflow still signs and verifies automatically if a compatible signing service is configured; otherwise it publishes a clearly marked unsigned build.
 
 * Committers and reviewers: [repository owner and maintainers](https://github.com/derohaze/folio/graphs/contributors).
 * Approvers: [derohaze (repository owner)](https://github.com/derohaze).
@@ -72,7 +76,7 @@ cargo test --release --locked --manifest-path src-tauri/Cargo.toml
 
 The installer is written to `src-tauri/target/release/bundle/nsis/`. To build an offline installer with Typst included, run `bun run setup` followed by `bun run desktop:build:offline`.
 
-The [Windows workflow](.github/workflows/windows-release.yml) checks builds on pushes and pull requests. Pushing a `v*` tag builds the installer and publishes it with its checksum to GitHub Releases. Keep the tag aligned with the version in `brand.json`.
+The [Windows workflow](.github/workflows/windows-release.yml) checks builds on pull requests. Every push to `main` (and every `v*` tag aligned with `brand.json`) builds, tests and publishes the latest Windows release automatically. If the current version tag already points to an older commit, the workflow creates a `v<version>-build.<run>` tag so the latest release always matches the pushed commit. Versions come from `brand.json`.
 
 ## Brand assets and screenshots
 

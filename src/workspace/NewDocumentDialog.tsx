@@ -137,7 +137,7 @@ export function NewDocumentDialog({onClose, onCreate, initialTemplate, initialMo
     } catch (e) { setError(String(e)); }
     finally { setBusy(false); }
   }
-  return <Modal title={t('New document')} onClose={onClose} className="create-dialog">
+  return <Modal title={t('New document')} onClose={onClose} className="create-dialog" testId="new-document-dialog">
     <form onSubmit={e => { void submit(e); }} noValidate>
       <div className="kind-switch" role="group" aria-label={t('Document type')}>
         {kinds.map(({id, label, hint, Icon}) => <button type="button" key={id}
