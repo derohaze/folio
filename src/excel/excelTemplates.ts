@@ -1,4 +1,5 @@
 import { cloneSheets, type ExcelCell, type ExcelDesign, type ExcelSheet, type ExcelStyleName, type ExcelTemplate, type ExcelWorkbook } from './excelTypes';
+import { packExcelTemplates, packIdentity, packSheet } from '../templates/packTemplates';
 
 // Original, locally drawn spreadsheet templates. Numbers and formulas are live:
 // editing a cell in the editor updates the preview and the exported workbook.
@@ -322,7 +323,7 @@ const bentoSheet: ExcelSheet = {
   ],
 };
 
-export const excelTemplates: ExcelTemplate[] = [
+const originalExcelTemplates: ExcelTemplate[] = [
   {
     id: 'budget', label: 'Monthly Budget', description: 'Monthly budget with planned, actual and automatic differences',
     accent: '#0f766e', secondary: '#99f6e4', ink: '#134e4a', font: 'sans', sheets: [budgetSheet],
@@ -357,6 +358,8 @@ export const excelTemplates: ExcelTemplate[] = [
   },
 ];
 
+export const excelTemplates: ExcelTemplate[] = [...originalExcelTemplates, ...packExcelTemplates()];
+
 export const excelDesigns: ExcelDesign[] = [
   ...excelTemplates,
   { id: 'clean', label: 'Clean Sheet', description: 'Simple, calm design for general sheets', accent: '#2563eb', secondary: '#bfdbfe', ink: '#1e293b', font: 'sans' },
@@ -386,24 +389,27 @@ export function excelDesign(id?: string): ExcelDesign {
   return excelDesigns.find(item => item.id === id) || excelDesigns[0];
 }
 
-export function excelFromTemplate(id?: string): ExcelWorkbook {
+export function excelFromTemplate(id?: string, language: string = 'ar'): ExcelWorkbook {
   const tpl = excelTemplate(id);
+  const pack = packIdentity(id);
+  if (pack) return { themeId: tpl.id, sheets: [packSheet(pack, language)] };
   return { themeId: tpl.id, sheets: cloneSheets(tpl.sheets) };
 }
 
-export function blankWorkbook(title: string): ExcelWorkbook {
+export function blankWorkbook(title: string, language: 'ar' | 'en' = 'ar'): ExcelWorkbook {
+  const ar = language === 'ar';
   const sheet: ExcelSheet = {
-    name: 'الجدول',
+    name: ar ? 'الجدول' : 'Sheet',
     columns: [30, 16, 18],
     freezeRows: 3,
     rowHeights: { 0: 32, 2: 24 },
     rows: [
       r(3, { 0: c(title, 'title') }),
       r(3, {}),
-      r(3, { 0: c('العنصر', 'header'), 1: c('الكمية', 'header'), 2: c('السعر', 'header') }),
+      r(3, { 0: c(ar ? 'العنصر' : 'Item', 'header'), 1: c(ar ? 'الكمية' : 'Quantity', 'header'), 2: c(ar ? 'السعر' : 'Price', 'header') }),
       ...Array.from({ length: 5 }, (_, i) => r(3, { 0: c(undefined, i % 2 ? 'inputAlt' : 'input'), 1: c(undefined, i % 2 ? 'inputAlt' : 'input'), 2: c(undefined, i % 2 ? 'inputAlt' : 'input') })),
-      r(3, { 0: c('الإجمالي', 'totalLabel'), 1: c('=SUM(B4:B8)', 'totalInt'), 2: c('=SUM(C4:C8)', 'totalNum') }),
-      r(3, { 0: c('أضف صفوفًا جديدة من المحرر، وعدّل الخلايا مباشرة أو من شريط الصيغة.', 'note') }),
+      r(3, { 0: c(ar ? 'الإجمالي' : 'Total', 'totalLabel'), 1: c('=SUM(B4:B8)', 'totalInt'), 2: c('=SUM(C4:C8)', 'totalNum') }),
+      r(3, { 0: c(ar ? 'أضف صفوفًا جديدة من المحرر، وعدّل الخلايا مباشرة أو من شريط الصيغة.' : 'Add rows from the editor, and edit cells directly or from the formula bar.', 'note') }),
     ],
     merges: [{ r: 0, c: 0, rs: 1, cs: 3 }, { r: 9, c: 0, rs: 1, cs: 3 }],
   };

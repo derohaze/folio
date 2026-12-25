@@ -1,6 +1,7 @@
 import React from 'react';
 import { Expand, Panel, X } from '../ui/icons';
 import { useI18n } from '../i18n';
+import { SelectField } from '../ui/SelectField';
 import { resolveWordTheme, wordDesigns } from './wordTemplates';
 import type { WordDocument } from './wordTypes';
 import { WordPreview } from './WordPreview';
@@ -22,12 +23,12 @@ export function WordPreviewPane({ doc, expanded, onToggleExpanded, onClose, onCh
         <button className="icon-btn" title={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
       </div>
     </div>
-    <label className="preview-template" dir={dir}>
+    <div className="preview-template" dir={dir}>
       <span>{t('Design')}</span>
-      <select value={theme.design.id} onChange={e => onChange({ ...doc, themeId: e.target.value, accent: undefined, font: undefined, coverStyle: undefined, headingStyle: undefined, tableStyle: undefined, cardStyle: undefined })}>
-        {wordDesigns.map(design => <option key={design.id} value={design.id}>{t(design.label)}</option>)}
-      </select>
-    </label>
+      <SelectField compact value={theme.design.id} ariaLabel={t('Design')}
+        options={wordDesigns.map(design => ({value: design.id, label: t(design.label)}))}
+        onChange={value => onChange({ ...doc, themeId: value, accent: undefined, font: undefined, coverStyle: undefined, headingStyle: undefined, tableStyle: undefined, cardStyle: undefined })}/>
+    </div>
     <div className="office-preview-scroll">
       <div className="office-preview-pad"><WordPreview doc={doc}/></div>
     </div>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Template only. Replace the placeholder Publisher with the identity shown in
+Microsoft Partner Center, then package the layout with makeappx.
+The current version matches src-tauri/tauri.conf.json (0.1.0.0).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity Name="Folio" Publisher="CN=REPLACE_WITH_PARTNER_CENTER_PUBLISHER" Version="0.1.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Folio</DisplayName>
+    <PublisherDisplayName>Folio</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>A local-first desktop workspace for documents, spreadsheets, and PDF reports.</Description>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="ar" />
+  </Resources>
+  <Applications>
+    <Application Id="Folio" Executable="Folio.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Folio" Description="Local-first workspace for documents, spreadsheets and PDF reports"
+        BackgroundColor="#15141c" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" ShortName="Folio" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

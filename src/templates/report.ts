@@ -1,4 +1,3 @@
-import reportText from './mhd-report.txt?raw';
 import type { WordDocument } from '../word/wordTypes';
 import { wordText } from '../word/wordTypes';
 import type { ExcelWorkbook } from '../excel/excelTypes';
@@ -30,58 +29,13 @@ export const defaultCover: Cover = {
 };
 export const logoUrl = (cover: Cover) => cover.logo || null;
 export const escapeHtml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-function inline(s: string) {
-  return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-}
-// Match the section order and cutoff used by the original ReportLab report.
-function reportHtml(raw: string) {
-  let lines = raw.replace(/^\uFEFF/, '').split(/\r?\n/);
-  const cutoff = lines.findIndex(l => /^#\s*\*{0,3}15\b/.test(l.trim()));
-  if (cutoff >= 0) lines = lines.slice(0, cutoff);
-  const preamble: string[] = [], sections = new Map<number, string[]>();
-  let current = preamble;
-  for (const line of lines) {
-    const match = line.trim().match(/^#\s+(\d+)\s+[—–-]\s*(.*)$/);
-    if (match) { current = []; sections.set(Number(match[1]), current); }
-    current.push(line);
-  }
-  lines = [...preamble, ...[5,8,1,2,3,4,11,12,13,14,6,7,9,10].flatMap(n => sections.get(n) || [])];
-  const out: string[] = [];
-  let paragraph: string[] = [], list = false;
-  function flush() {
-    if (paragraph.length) { out.push('<p>' + inline(paragraph.join(' ')) + '</p>'); paragraph = []; }
-    if (list) { out.push('</ul>'); list = false; }
-  }
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line || /^(?:-{3,}|_{3,}|\*{3,})$/.test(line)) { flush(); continue; }
-    const heading = line.match(/^(#{1,3})\s*(.*)$/);
-    const bullet = line.match(/^[-*•]\s+(.*)$/);
-    if (heading) {
-      flush(); const level = heading[1].length;
-      out.push('<h' + level + '>' + inline(heading[2]) + '</h' + level + '>');
-    } else if (bullet) {
-      if (paragraph.length) flush();
-      if (!list) { out.push('<ul>'); list = true; }
-      out.push('<li><p>' + inline(bullet[1].replace(/\.$/, '')) + '</p></li>');
-    } else {
-      if (list) flush();
-      paragraph.push(line);
-    }
-  }
-  flush();
-  return out.join('') || '<p></p>';
-}
-export const defaultReport: DocumentProject = {
-  id: 'mhd-default', title: 'تقرير الأداء والتطوير الرقمي', content: reportHtml(reportText),
-  updatedAt: 0, template: 'mhd', cover: {
-    title: 'تقرير الأداء والتطوير الرقمي', brand: 'My Home Development', website: 'myhomedevelopment.com',
-    subtitle: 'تقرير أداء الموقع وإحصائيات الزوار والأعمال التقنية',
-  },
-};
-export const coverDate = (cover?: Cover) => {
+export const coverDate = (cover?: Cover, language: 'ar' | 'en' = 'ar') => {
   if (cover?.date !== undefined) return cover.date;
   const d = new Date();
+  if (language === 'en') {
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return 'Report date: ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  }
   const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   return 'تاريخ التقرير: ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
 };
@@ -289,20 +243,20 @@ function featureSource(p: DocumentProject, design: ModernDesign): string {
       '#line(length: 30mm, stroke: 1.4pt + rgb(' + q(design.secondary) + '))\n#v(4mm)\n' +
       text(cover.subtitle, 'size: 12pt, fill: rgb(' + q(design.ink) + ')') + '#v(5mm)\n' +
       text(cover.website, 'size: 9pt, fill: rgb(' + q(design.ink) + ')') + '#v(8mm)\n' +
-      '#box(fill: rgb(' + q(accent) + '), inset: (x: 8pt, y: 4pt), radius: 2pt)[#text(size: 9pt, weight: "bold", fill: white, ' + q(coverDate(cover)) + ')]\n]\n#pagebreak()\n';
+      '#box(fill: rgb(' + q(accent) + '), inset: (x: 8pt, y: 4pt), radius: 2pt)[#text(size: 9pt, weight: "bold", fill: white, ' + q(coverDate(cover, rtl ? 'ar' : 'en')) + ')]\n]\n#pagebreak()\n';
   } else if (design.id === 'poster') {
     front = '#set align(' + align + ')\n#block(inset: (left: 0mm, right: 0mm, top: 72mm, bottom: 0mm))[\n' +
       (cover.brand ? '#box(fill: rgb(' + q(design.ink) + '), inset: (x: 8pt, y: 4pt), radius: 2pt)[#text(size: 9.5pt, weight: "bold", fill: rgb(' + q(design.secondary) + '), ' + q(cover.brand) + ')]\n#v(6mm)\n' : '') +
       text(cover.title || p.title, 'size: 37pt, weight: "bold", fill: rgb(' + q(design.ink) + ')') + '#v(4mm)\n' +
       text(cover.subtitle, 'size: 14pt, weight: "bold", fill: rgb(' + q(design.ink) + ')') + '#v(6mm)\n' +
-      '#box(fill: rgb(' + q(design.secondary) + '), inset: (x: 9pt, y: 4pt), radius: 2pt)[#text(size: 9.5pt, weight: "bold", fill: rgb(' + q(design.ink) + '), ' + q(coverDate(cover)) + ')]\n]\n#pagebreak()\n';
+      '#box(fill: rgb(' + q(design.secondary) + '), inset: (x: 9pt, y: 4pt), radius: 2pt)[#text(size: 9.5pt, weight: "bold", fill: rgb(' + q(design.ink) + '), ' + q(coverDate(cover, rtl ? 'ar' : 'en')) + ')]\n]\n#pagebreak()\n';
   } else {
     front = '#set align(' + align + ')\n#block(inset: (left: 0mm, right: 0mm, top: 0mm, bottom: 0mm))[\n#v(116mm)\n' +
       text(cover.brand, 'size: 10pt, weight: "bold", fill: rgb(' + q(accent) + ')') + '#v(4mm)\n' +
       text(cover.title || p.title, 'size: 34pt, weight: "bold", fill: rgb(' + q(design.ink) + ')') + '#v(5mm)\n' +
       text(cover.subtitle, 'size: 12pt, fill: rgb(' + q(design.ink) + ')') + '#v(4mm)\n' +
       text(cover.website, 'size: 9pt, fill: rgb(' + q(design.ink) + ')') + '#v(6mm)\n' +
-      text(coverDate(cover), 'size: 9pt, weight: "bold", fill: rgb(' + q(accent) + ')') + ']\n#pagebreak()\n';
+      text(coverDate(cover, rtl ? 'ar' : 'en'), 'size: 9pt, weight: "bold", fill: rgb(' + q(accent) + ')') + ']\n#pagebreak()\n';
   }
   return settings + (p.showCover === false ? '' : front) + '#set align(' + align + ')\n' + lines.join('\n');
 }
@@ -315,11 +269,11 @@ function modernSource(p: DocumentProject, design: ModernDesign) {
   const accent = cover.accent && /^#[0-9a-f]{6}$/i.test(cover.accent) ? cover.accent : design.accent;
   const font = cover.font || design.font;
   const align = rtl ? 'right' : 'left';
-  const centered = ['aurora', 'orbit', 'terra'].includes(design.id);
-  const headingStyle = ['aurora', 'pulse', 'studio'].includes(design.id) ? 'band'
-    : ['folio', 'terra', 'prism'].includes(design.id) ? 'rule' : 'marker';
-  const tableStyle = ['folio', 'terra'].includes(design.id) ? 'minimal'
-    : ['aurora', 'orbit', 'prism'].includes(design.id) ? 'soft' : 'solid';
+  const centered = ['aurora', 'orbit', 'terra', 'pack-sunset', 'pack-sky', 'pack-teal'].includes(design.id);
+  const headingStyle = ['aurora', 'pulse', 'studio', 'pack-emerald', 'pack-brutalist', 'pack-orange'].includes(design.id) ? 'band'
+    : ['folio', 'terra', 'prism', 'pack-blackgold', 'pack-olive', 'pack-crimson'].includes(design.id) ? 'rule' : 'marker';
+  const tableStyle = ['folio', 'terra', 'pack-sunset'].includes(design.id) ? 'minimal'
+    : ['aurora', 'orbit', 'prism', 'pack-midnight', 'pack-terracotta', 'pack-sky'].includes(design.id) ? 'soft' : 'solid';
   const lines: string[] = [];
   let seenChapter = false;
   for (const el of Array.from(doc.body.children)) {
@@ -392,7 +346,7 @@ function modernSource(p: DocumentProject, design: ModernDesign) {
     '#v(4mm)\n' + text(cover.brand, 'size: 15pt, weight: "bold", fill: rgb(' + q(accent) + ')') +
     '#v(3mm)\n' + text(cover.website, 'size: 9pt, fill: rgb(' + q(design.ink) + ')') +
     '#v(8mm)\n' + text(cover.subtitle, 'size: 11pt, fill: rgb(' + q(design.ink) + ')') +
-    '#v(5mm)\n' + text(coverDate(cover), 'size: 9pt, fill: rgb(' + q(accent) + ')') + ']\n#pagebreak()\n';
+    '#v(5mm)\n' + text(coverDate(cover, rtl ? 'ar' : 'en'), 'size: 9pt, fill: rgb(' + q(accent) + ')') + ']\n#pagebreak()\n';
   return settings + (p.showCover === false ? '' : front) + '#set align(' + align + ')\n' + lines.join('\n');
 }
 export function typstSource(p: DocumentProject, hasLogo: boolean, assets?: TypstAsset[]) {
@@ -412,7 +366,7 @@ export function typstSource(p: DocumentProject, hasLogo: boolean, assets?: Typst
     const custom = readPdfStyle(el);
     if (tag === 'hr') { lines.push(ruleSource(el)); return; }
     if (tag === 'img') { const source = pdfImageSource(el); if (source) lines.push(source); return; }
-    if (tag === 'table') { lines.push(styledBlock(el, table(el, rtl || branded, accent || (branded ? '#197C68' : '#544779')))); return; }
+    if (tag === 'table') { lines.push(styledBlock(el, table(el, rtl, accent || (branded ? '#197C68' : '#544779')))); return; }
     if (tag === 'ul' || tag === 'ol') {
       const items: string[] = [];
       Array.from(el.children).forEach((li, i) => {
@@ -450,8 +404,8 @@ export function typstSource(p: DocumentProject, hasLogo: boolean, assets?: Typst
     : 'footer: context align(center)[#counter(page).display()]';
   const metadata = '#set document(title: ' + q(branded ? cover.title : p.title) + ', author: ' + q(branded ? cover.brand : '') + ')\n';
   const page = '#set page(paper: "a4", margin: (x: 17mm, top: 29mm, bottom: 17mm), ' + bg + furniture + ')\n';
-  const font = '#set text(font: ' + (cover.font === 'serif' ? '("Georgia", "Times New Roman", "Tahoma", "IBM Plex Sans Arabic", "Amiri")' : '("Tahoma", "Arial", "IBM Plex Sans Arabic", "Amiri")') + ', dir: ' + (rtl || branded ? 'rtl' : 'ltr') +
-    ', lang: "' + (rtl || branded ? 'ar' : 'en') + '")\n#set par(leading: 0.8em)\n';
+  const font = '#set text(font: ' + (cover.font === 'serif' ? '("Georgia", "Times New Roman", "Tahoma", "IBM Plex Sans Arabic", "Amiri")' : '("Tahoma", "Arial", "IBM Plex Sans Arabic", "Amiri")') + ', dir: ' + (rtl ? 'rtl' : 'ltr') +
+    ', lang: "' + (rtl ? 'ar' : 'en') + '")\n#set par(leading: 0.8em)\n';
   let front = '';
   if (branded) {
     const centered = (s: string, style: string) => '#text(' + style + ', ' + q(s) + ')\n';
@@ -461,9 +415,9 @@ export function typstSource(p: DocumentProject, hasLogo: boolean, assets?: Typst
       '#v(4mm)\n' + centered(cover.brand, 'size: 15pt, weight: "bold", fill: rgb("' + (accent || '#197C68') + '")') +
       '#v(4mm)\n' + centered(cover.website, 'size: 9pt, fill: rgb("#6D7782")') +
       '#v(10mm)\n' + centered(cover.subtitle, 'size: 9pt, fill: rgb("#6D7782")') +
-      '#v(7mm)\n' + centered(coverDate(cover), 'size: 9pt, fill: rgb("#6D7782")') + ']\n#pagebreak()\n';
+      '#v(7mm)\n' + centered(coverDate(cover, rtl ? 'ar' : 'en'), 'size: 9pt, fill: rgb("#6D7782")') + ']\n#pagebreak()\n';
   }
-  return metadata + page + font + (p.showCover === false ? '' : front) + '#set align(' + (rtl || branded ? 'right' : 'left') + ')\n' + lines.join('\n');
+  return metadata + page + font + (p.showCover === false ? '' : front) + '#set align(' + (rtl ? 'right' : 'left') + ')\n' + lines.join('\n');
   } finally {
     imageRegistry = previousImages;
   }

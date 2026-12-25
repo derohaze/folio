@@ -9,7 +9,7 @@ type I18n = {
   dir: 'rtl' | 'ltr';
 };
 const STORAGE_KEY = 'folio-language';
-const Context = createContext<I18n>({ language: 'en', setLanguage: () => {}, locales, t: key => key, dir: 'ltr' });
+const Context = createContext<I18n>({ language: 'ar', setLanguage: () => {}, locales, t: key => key, dir: 'rtl' });
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguage] = useState<string>(() => findLocale(localStorage.getItem(STORAGE_KEY)).code);

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ImagePlus, Palette, Plus, Trash2 } from 'lucide-react';
 import { readImageFile } from '../editor/imageTools';
 import { Modal } from '../ui/Modal';
+import { SelectField } from '../ui/SelectField';
 import { useI18n } from '../i18n';
 import { displayExcelValue, excelPaper, excelVisual, resolveExcelTheme } from './excelStyles';
 import { excelDesigns } from './excelTemplates';
@@ -18,21 +19,20 @@ function DesignPanel({ workbook, onChange, onClose }: { workbook: ExcelWorkbook;
   const { t } = useI18n();
   const theme = resolveExcelTheme(workbook);
   const set = (patch: Partial<ExcelWorkbook>) => onChange({ ...workbook, ...patch });
+  const designOptions = excelDesigns.map(design => ({value: design.id, label: t(design.label) + ' — ' + t(design.description)}));
+  const fontOptions = [{value: 'default', label: t('Template default')}, {value: 'sans', label: t('Sans serif')}, {value: 'serif', label: t('Serif')}];
   return <Modal title={t('Design settings')} onClose={onClose} className="template-dialog">
     <p className="dialog-caption">{t('Choose a sheet design, colors and font.')}</p>
-    <label className="field-label">{t('Sheet design')}
-      <select value={theme.design.id} onChange={e => set({ themeId: e.target.value, accent: undefined, font: undefined, paper: undefined })}>
-        {excelDesigns.map(design => <option key={design.id} value={design.id}>{t(design.label)} — {t(design.description)}</option>)}
-      </select>
-    </label>
+    <div className="field-label">{t('Sheet design')}
+      <SelectField value={theme.design.id} options={designOptions} ariaLabel={t('Sheet design')}
+        onChange={value => set({ themeId: value, accent: undefined, font: undefined, paper: undefined })}/>
+    </div>
     <div className="xl-design-grid" style={{ marginTop: 10 }}>
       <label>{t('Accent color')}<input type="color" value={theme.accent} onChange={e => set({ accent: e.target.value })}/></label>
-      <label>{t('Typography')}
-        <select value={workbook.font || 'default'} onChange={e => set({ font: e.target.value === 'default' ? undefined : e.target.value as ExcelFont })}>
-          <option value="default">{t('Template default')}</option>
-          <option value="sans">{t('Sans serif')}</option><option value="serif">{t('Serif')}</option>
-        </select>
-      </label>
+      <div className="select-field">{t('Typography')}
+        <SelectField compact value={workbook.font || 'default'} options={fontOptions} ariaLabel={t('Typography')}
+          onChange={value => set({ font: value === 'default' ? undefined : value as ExcelFont })}/>
+      </div>
       <label>{t('Paper color')}<input type="color" value={excelPaper(theme.design)} onChange={e => set({ paper: e.target.value })}/></label>
     </div>
     <div className="dialog-actions"><button className="primary" onClick={onClose}><Check size={16}/> {t('Done')}</button></div>

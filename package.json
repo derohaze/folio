@@ -2,6 +2,7 @@
   "name": "folio",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "A local-first desktop workspace for documents, spreadsheets, and PDF reports.",
   "repository": {
     "type": "git",

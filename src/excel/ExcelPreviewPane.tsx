@@ -1,6 +1,7 @@
 import React from 'react';
 import { Expand, Panel, X } from '../ui/icons';
 import { useI18n } from '../i18n';
+import { SelectField } from '../ui/SelectField';
 import { resolveExcelTheme } from './excelStyles';
 import { excelDesigns } from './excelTemplates';
 import { ExcelPreview } from './ExcelPreview';
@@ -23,12 +24,12 @@ export function ExcelPreviewPane({ workbook, expanded, onToggleExpanded, onClose
         <button className="icon-btn" title={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
       </div>
     </div>
-    <label className="preview-template" dir={dir}>
+    <div className="preview-template" dir={dir}>
       <span>{t('Design')}</span>
-      <select value={theme.design.id} onChange={e => onChange({ ...workbook, themeId: e.target.value, accent: undefined, font: undefined, paper: undefined })}>
-        {excelDesigns.map(design => <option key={design.id} value={design.id}>{t(design.label)}</option>)}
-      </select>
-    </label>
+      <SelectField compact value={theme.design.id} ariaLabel={t('Design')}
+        options={excelDesigns.map(design => ({value: design.id, label: t(design.label)}))}
+        onChange={value => onChange({ ...workbook, themeId: value, accent: undefined, font: undefined, paper: undefined })}/>
+    </div>
     <div className="office-preview-scroll">
       <ExcelPreview workbook={workbook}/>
     </div>

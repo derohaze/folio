@@ -59,6 +59,18 @@ export function pageArtwork(d: ModernDesign, cover: boolean, accent: string) {
       editorial: 'M0 0H210V2.5H0Z M0 5.5H62V6.1H0Z',
       poster: 'M0 0H210V7Q150 3 90 7T0 5Z',
       swiss: 'M0 0H210V1.6H0Z M0 5H16V10H0Z',
+      'pack-midnight': 'M0 0H210V5Q150 15 100 6T0 9Z',
+      'pack-emerald': 'M0 0H210V6Q160 0 120 8T0 6Z',
+      'pack-blackgold': 'M0 0H210V2H0Z M0 5H210V5.7H0Z',
+      'pack-terracotta': 'M0 0H210V6Q160 0 130 8T0 6Z',
+      'pack-violet': 'M0 0H210V4H0Z M0 6H70V7H0Z',
+      'pack-sunset': 'M0 0H210V7Q150 3 90 7T0 5Z',
+      'pack-teal': 'M0 0H210V1.8H0Z M0 5H210V5.6H0Z',
+      'pack-brutalist': 'M0 0H210V8H0Z M0 10H90V11H0Z',
+      'pack-orange': 'M0 0H210V5Q160 14 110 6T0 8Z',
+      'pack-olive': 'M0 0H210V2.5H0Z M0 5.5H62V6.1H0Z',
+      'pack-crimson': 'M0 0H210V5H0Z M0 7H40V8H0Z',
+      'pack-sky': 'M0 0H210V6Q160 0 120 7T0 6Z',
     }[d.id];
     const bottom = {
       tidal: 'M0 293Q60 285 110 293T210 289V297H0Z',
@@ -74,6 +86,18 @@ export function pageArtwork(d: ModernDesign, cover: boolean, accent: string) {
       editorial: 'M0 292H210V292.6H0Z M178 287H188V297H178Z',
       poster: 'M0 286L40 297H0Z M150 290H210V297H150Z',
       swiss: 'M0 293.5H210V295H0Z M190 284H200V289H190Z',
+      'pack-midnight': 'M0 293Q60 285 110 293T210 289V297H0Z',
+      'pack-emerald': 'M0 295Q48 282 100 294T210 291V297H0Z',
+      'pack-blackgold': 'M0 291H210V291.7H0Z M0 295H210V297H0Z',
+      'pack-terracotta': 'M0 295Q48 282 100 294T210 291V297H0Z',
+      'pack-violet': 'M0 294H210V297H0Z M150 289H180V291H150Z',
+      'pack-sunset': 'M0 286L40 297H0Z M150 290H210V297H150Z',
+      'pack-teal': 'M0 293H210V293.8H0Z M0 296H210V297H0Z',
+      'pack-brutalist': 'M0 290H210V297H0Z M0 290H50V297H0Z',
+      'pack-orange': 'M0 293Q34 285 70 293T140 293T210 289V297H0Z',
+      'pack-olive': 'M0 292H210V292.6H0Z M178 287H188V297H178Z',
+      'pack-crimson': 'M0 293H210V297H0Z M0 291H210V291.6H0Z',
+      'pack-sky': 'M0 294Q85 285 143 292T210 290V297H0Z',
     }[d.id];
     art = path(top, a) + path(bottom, b);
     return svg(210, 297, art);
@@ -156,6 +180,32 @@ export function pageArtwork(d: ModernDesign, cover: boolean, accent: string) {
         path('M18 56H210V56.8H18Z', d.ink) +
         path('M18 266H192V268.5H18Z', d.ink) +
         path('M18 274H70V277H18Z', a);
+      break;
+    case 'pack-midnight': case 'pack-emerald': case 'pack-terracotta': case 'pack-orange': case 'pack-sky':
+      art = path('M0 0H210V46Q164 22 120 47T0 41Z', a) +
+        path('M0 0H210V22Q160 6 112 25T0 23Z', b) +
+        path('M0 266Q58 242 118 266T210 252V297H0Z', a) +
+        path('M0 280Q58 257 118 280T210 268V297H0Z', b) +
+        circle(172, 42, 22, b, 1.5);
+      break;
+    case 'pack-blackgold': case 'pack-olive': case 'pack-teal':
+      art = path('M0 0H210V10H0Z M0 281H210V297H0Z', a) +
+        path('M0 15H210V15.8H0Z M0 276H210V276.8H0Z', b) +
+        path('M24 32H58V33.2H24Z M24 262H144V263.2H24Z', d.ink) +
+        circle(176, 46, 18, b, 1.2);
+      break;
+    case 'pack-violet': case 'pack-crimson': case 'pack-brutalist':
+      art = path('M0 0H210V64H0Z', a) +
+        path('M0 64H210V68H0Z', b) +
+        path('M0 235H210V297H0Z', b) +
+        path('M24 46H86V47.4H24Z', b) +
+        path('M24 254H130V256H24Z M24 264H92V265.4H24Z', a);
+      break;
+    default:
+      art = path('M0 0H210V34Q166 60 124 36T0 44Z', a) +
+        path('M0 0H210V16Q166 38 124 16T0 24Z', b) +
+        path('M0 262Q42 244 76 268T148 262T210 254V297H0Z', b) +
+        path('M0 276Q42 258 76 281T148 275T210 267V297H0Z', a);
       break;
   }
   return svg(210, 297, art);

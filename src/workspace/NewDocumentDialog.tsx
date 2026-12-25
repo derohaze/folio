@@ -38,16 +38,18 @@ function Swap({open, children}: {open: boolean; children: React.ReactNode}) {
 export function NewDocumentDialog({onClose, onCreate, initialTemplate, initialMode}: {
   onClose: () => void; onCreate: (draft: DraftInput) => Promise<void>; initialTemplate?: TemplateId; initialMode?: Mode;
 }) {
-  const {t} = useI18n();
+  const {t, language} = useI18n();
   const defaultTemplate = useWorkspace(s => s.defaultPdfTemplate);
+  const defaultWord = useWorkspace(s => s.defaultWordTemplate);
+  const defaultExcel = useWorkspace(s => s.defaultExcelTemplate);
   const startingTemplate = initialTemplate || defaultTemplate;
   const [kind, setKind] = useState<DocumentKind>('pdf');
   const [mode, setMode] = useState<Mode>(initialMode || (initialTemplate ? 'template' : 'blank'));
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [template, setTemplate] = useState<TemplateId>(startingTemplate);
-  const [wordTemplateId, setWordTemplateId] = useState('');
-  const [excelTemplateId, setExcelTemplateId] = useState('');
+  const [wordTemplateId, setWordTemplateId] = useState(defaultWord);
+  const [excelTemplateId, setExcelTemplateId] = useState(defaultExcel);
   const [accent, setAccent] = useState<string>(templateDesign(startingTemplate).accent);
   const [font, setFont] = useState<'sans'|'serif'>(templateDesign(startingTemplate).font);
   const [logo, setLogo] = useState<string | undefined>();
@@ -99,22 +101,23 @@ export function NewDocumentDialog({onClose, onCreate, initialTemplate, initialMo
     finally { URL.revokeObjectURL(url); }
   }
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); if (!title.trim() || busy) return;
+    e.preventDefault(); if (busy) return;
+    if (!title.trim()) { setError(t('Please enter a document name.')); return; }
     setBusy(true); setError('');
     try {
       const cleanTitle = title.trim();
       if (kind === 'word') {
         await onCreate({title: cleanTitle, kind: 'word', content: '',
-          word: wordTemplateId ? wordFromTemplate(wordTemplateId) : blankWordDocument(cleanTitle)});
+          word: wordTemplateId ? wordFromTemplate(wordTemplateId, language) : blankWordDocument(cleanTitle)});
       } else if (kind === 'excel') {
         await onCreate({title: cleanTitle, kind: 'excel', content: '',
-          excel: excelTemplateId ? excelFromTemplate(excelTemplateId) : blankWorkbook(cleanTitle)});
+          excel: excelTemplateId ? excelFromTemplate(excelTemplateId, language) : blankWorkbook(cleanTitle, language === 'ar' ? 'ar' : 'en')});
       } else {
         const body = mode === 'paste' || mode === 'import' ? text : '';
         const written = body && mode === 'import' && markdown
           ? DOMPurify.sanitize(await marked.parse(body))
           : (body.split(/\r?\n/).map(line => '<p>'+escapeHtml(line)+'</p>').join('') || '<p></p>');
-        const sample = mode === 'template' ? templateSample(template) : null;
+        const sample = mode === 'template' ? templateSample(template, language) : null;
         const content = sample
           ? sample.content.replace(/^<h1>.*?<\/h1>/, '<h1>'+escapeHtml(cleanTitle)+'</h1>')
           : '<h1>'+escapeHtml(cleanTitle)+'</h1>'+written;
@@ -135,7 +138,7 @@ export function NewDocumentDialog({onClose, onCreate, initialTemplate, initialMo
     finally { setBusy(false); }
   }
   return <Modal title={t('New document')} onClose={onClose} className="create-dialog">
-    <form onSubmit={e => { void submit(e); }}>
+    <form onSubmit={e => { void submit(e); }} noValidate>
       <div className="kind-switch" role="group" aria-label={t('Document type')}>
         {kinds.map(({id, label, hint, Icon}) => <button type="button" key={id}
           className={kind === id ? 'chosen' : ''} aria-pressed={kind === id}
@@ -143,7 +146,7 @@ export function NewDocumentDialog({onClose, onCreate, initialTemplate, initialMo
           <Icon size={19}/><span><strong>{t(label)}</strong><small>{t(hint)}</small></span>
         </button>)}
       </div>
-      <label className="field-label">{t('Document name')}<input autoFocus value={title} onChange={e => setTitle(e.target.value)} dir="auto" required/></label>
+      <label className="field-label">{t('Document name')}<input autoFocus value={title} onChange={e => { setTitle(e.target.value); if (error) setError(''); }} dir="auto" aria-invalid={!!error || undefined}/></label>
 
       <Swap open={kind === 'pdf'}>
         <div className="create-modes">{modes.map(({id,label,Icon}) => <button type="button" key={id}
@@ -201,7 +204,7 @@ export function NewDocumentDialog({onClose, onCreate, initialTemplate, initialMo
       </Swap>
 
       {error && <p className="field-error" role="alert">{error}</p>}
-      <div className="dialog-actions"><button type="submit" className="primary" disabled={!title.trim() || busy}>{t('Create document')}</button>
+      <div className="dialog-actions"><button type="submit" className="primary" disabled={busy}>{t('Create document')}</button>
         <button type="button" className="secondary" onClick={onClose}>{t('Cancel')}</button></div>
     </form>
   </Modal>;

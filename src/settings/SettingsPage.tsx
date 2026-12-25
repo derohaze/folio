@@ -4,6 +4,8 @@ import { useI18n } from '../i18n';
 import { SelectField } from '../ui/SelectField';
 import { Switch } from '../ui/Switch';
 import { templateCatalog, hasTemplateCover } from '../templates/templateCatalog';
+import { wordTemplates } from '../word/wordTemplates';
+import { excelTemplates } from '../excel/excelTemplates';
 import type { TemplateId } from '../templates/report';
 import { useWorkspace } from '../workspace/store';
 import { useSettings, type AccentId, type EditorFontSize } from '../workspace/settings';
@@ -17,7 +19,7 @@ const pages: { id: PageId; label: string }[] = [
   { id: 'documents', label: 'Documents' }, { id: 'about', label: 'About' },
 ];
 const accents: { id: AccentId; label: string; color: string }[] = [
-  { id: 'violet', label: 'Violet', color: '#9989f2' }, { id: 'teal', label: 'Teal', color: '#2dd4bf' },
+  { id: 'neutral', label: 'Neutral', color: '#e4e4e7' }, { id: 'teal', label: 'Teal', color: '#2dd4bf' },
   { id: 'blue', label: 'Blue', color: '#3b82f6' }, { id: 'rose', label: 'Rose', color: '#f472b6' },
 ];
 const sizes: EditorFontSize[] = ['small', 'medium', 'large'];
@@ -29,6 +31,12 @@ function SettingsPage({ onBack }: { onBack: () => void }) {
   const settings = useSettings();
   const defaultTemplate = useWorkspace(s => s.defaultPdfTemplate);
   const setDefaultTemplate = useWorkspace(s => s.setDefaultPdfTemplate);
+  const defaultWordTemplate = useWorkspace(s => s.defaultWordTemplate);
+  const setDefaultWordTemplate = useWorkspace(s => s.setDefaultWordTemplate);
+  const defaultExcelTemplate = useWorkspace(s => s.defaultExcelTemplate);
+  const setDefaultExcelTemplate = useWorkspace(s => s.setDefaultExcelTemplate);
+  const wordTemplateOptions = [{ value: '', label: t('Blank document') }, ...wordTemplates.map(item => ({ value: item.id, label: t(item.label) }))];
+  const excelTemplateOptions = [{ value: '', label: t('Blank spreadsheet') }, ...excelTemplates.map(item => ({ value: item.id, label: t(item.label) }))];
   const [page, setPage] = useState<PageId>('general');
   const [query, setQuery] = useState('');
 
@@ -63,6 +71,12 @@ function SettingsPage({ onBack }: { onBack: () => void }) {
         control: <SelectField value={defaultTemplate} ariaLabel={t('Default PDF design')}
           options={templateCatalog.map(item => ({ value: item.id, label: t(item.label) }))}
           onChange={value => setDefaultTemplate(value as TemplateId)}/> },
+      { label: t('Default Word template'), description: t('Used when you create a new Word document.'),
+        control: <SelectField value={defaultWordTemplate} ariaLabel={t('Default Word template')}
+          options={wordTemplateOptions} onChange={setDefaultWordTemplate}/> },
+      { label: t('Default Excel template'), description: t('Used when you create a new Excel spreadsheet.'),
+        control: <SelectField value={defaultExcelTemplate} ariaLabel={t('Default Excel template')}
+          options={excelTemplateOptions} onChange={setDefaultExcelTemplate}/> },
       { label: t('Open preview on open'), description: t('Show the editable preview automatically when a document opens.'),
         control: <Switch checked={settings.autoOpenPreview} onChange={autoOpenPreview => settings.update({ autoOpenPreview })}
           label={t('Open preview on open')}/> },
@@ -106,7 +120,7 @@ function SettingsPage({ onBack }: { onBack: () => void }) {
             <SettingRow row={{ label: brand.name, description: t('A local workspace for documents, spreadsheets and PDF reports.'), control: <span className="settings-value">{t('Version')} {brand.version}</span> }}/>
             <SettingRow row={{ label: t('Autosave'), description: t('Every change is saved on this device right away.'),
               control: <span className="settings-badge">{t('On')}</span> }}/>
-            <div className="settings-reset"><button className="secondary" onClick={() => { settings.reset(); setDefaultTemplate('mhd'); }}>
+            <div className="settings-reset"><button className="secondary" onClick={() => { settings.reset(); setDefaultTemplate('mhd'); setDefaultWordTemplate(''); setDefaultExcelTemplate(''); }}>
               <RotateCcw size={15}/> {t('Reset settings')}</button></div>
           </section> : <section className="settings-section">
             {rows[page].map(row => <SettingRow key={row.label} row={row}/>)}

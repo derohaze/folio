@@ -36,6 +36,10 @@
       "nsis"
     ],
     "publisher": "Folio",
+    "copyright": "Copyright © 2026 derohaze and Folio contributors",
+    "shortDescription": "Local-first workspace for documents, spreadsheets and PDF reports",
+    "longDescription": "Folio is a local-first desktop workspace for writing, organizing and exporting documents, spreadsheets and PDF reports in Arabic and English.",
+    "category": "Productivity",
     "resources": [
       "fonts/"
     ],

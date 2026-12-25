@@ -74,9 +74,9 @@ function TemplatePreview({id, label, onClose, onUse}: {
 }
 
 function WordTemplatePreview({id, onClose, onUse}: {id: string; onClose: () => void; onUse: () => void}) {
-  const {t} = useI18n();
+  const {t, language} = useI18n();
   const tpl = wordTemplate(id);
-  const doc = useMemo(() => wordFromTemplate(id), [id]);
+  const doc = useMemo(() => wordFromTemplate(id, language), [id, language]);
   return <Modal title={t(tpl.label)} onClose={onClose} className="template-preview-dialog office-preview-dialog">
     <div className="template-preview-body office-preview-scroll">
       <div className="office-preview-pad"><WordPreview doc={doc}/></div>
@@ -89,9 +89,9 @@ function WordTemplatePreview({id, onClose, onUse}: {id: string; onClose: () => v
 }
 
 function ExcelTemplatePreview({id, onClose, onUse}: {id: string; onClose: () => void; onUse: () => void}) {
-  const {t} = useI18n();
+  const {t, language} = useI18n();
   const tpl = excelTemplates.find(item => item.id === id) || excelTemplates[0];
-  const workbook = useMemo(() => excelFromTemplate(id), [id]);
+  const workbook = useMemo(() => excelFromTemplate(id, language), [id, language]);
   return <Modal title={t(tpl.label)} onClose={onClose} className="template-preview-dialog office-preview-dialog">
     <div className="template-preview-body office-preview-scroll">
       <ExcelSheetPreviewCustom workbook={workbook}/>
@@ -110,15 +110,16 @@ function ExcelSheetPreviewCustom({workbook}: {workbook: ExcelWorkbook}) {
 }
 
 function WordThumb({id}: {id: string}) {
-  const doc = useMemo(() => wordFromTemplate(id), [id]);
+  const {language} = useI18n();
+  const doc = useMemo(() => wordFromTemplate(id, language), [id, language]);
   return <span className="wd-thumb"><span className="wd-thumb-inner"><WordPreview doc={doc} thumbnail/></span></span>;
 }
 
 function ExcelThumb({id}: {id: string}) {
-  const tpl = excelTemplates.find(item => item.id === id) || excelTemplates[0];
-  const workbook = useMemo(() => excelFromTemplate(id), [id]);
+  const {language} = useI18n();
+  const workbook = useMemo(() => excelFromTemplate(id, language), [id, language]);
   return <span className="xl-thumb"><span className="xl-thumb-inner">
-    <ExcelSheetPreview sheet={tpl.sheets[0]} workbook={workbook}/>
+    <ExcelSheetPreview sheet={workbook.sheets[0]} workbook={workbook}/>
   </span></span>;
 }
 
@@ -180,7 +181,7 @@ export function TemplateLibrary({onUse}: {onUse: (kind: TemplateUseKind, id: str
       })}</div>}
 
       {folder === 'word' && <div className="library-grid">{wordTemplates.map(tpl => {
-        const doc = wordFromTemplate(tpl.id);
+        const doc = wordFromTemplate(tpl.id, language);
         const pages = wordPages(doc).length + (tpl.showCover ? 1 : 0);
         return <article key={tpl.id} className="library-card">
           <button className="library-open" onClick={() => setWordPreview(tpl.id)} aria-label={t('Preview') + ' · ' + t(tpl.label)}>
