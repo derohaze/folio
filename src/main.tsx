@@ -21,10 +21,14 @@ import { blankWordDocument, wordFromTemplate, wordTemplate } from './word/wordTe
 import { blankWorkbook, excelFromTemplate, excelTemplate } from './excel/excelTemplates';
 import { ArrowLeft } from 'lucide-react';
 import { Modal } from './ui/Modal';
-import { Right, More, Eye, Download, Pencil, Trash, FolderOpen, Plus } from './ui/icons';
-import { desktop, enqueue, loadProjects, loadFolders, persistProject, persistFolder, removeProject, deleteFolderRemote, saveFoldersLocal } from './workspace/storage';
+import { More, Download, Pencil, Trash, FolderOpen, Plus } from './ui/icons';
+import { desktop, enqueue, loadProjects, loadFolders, persistProject, persistDeckRevision, persistFolder, removeProject, deleteFolderRemote, saveFoldersLocal } from './workspace/storage';
+import type { Deck, DeckSource } from './presentation/deck';
 import { useSettings, editorFontSizes } from './workspace/settings';
 import { ChatHome } from './chat/ChatHome';
+import {useChats} from './chat/chatStore';
+import {useAgentSelection} from './agent/selection';
+import {convertProject,editProject} from './agent/workspace';
 import { TooltipProvider } from './ui/TooltipProvider';
 import './style.css';
 import '@fontsource/inter/400.css';
@@ -44,6 +48,7 @@ const ExcelEditor = lazy(() => import('./excel/ExcelEditor').then(m => ({default
 const WordPreviewPane = lazy(() => import('./word/WordPreviewPane').then(m => ({default: m.WordPreviewPane})));
 const ExcelPreviewPane = lazy(() => import('./excel/ExcelPreviewPane').then(m => ({default: m.ExcelPreviewPane})));
 const SettingsPage = lazy(() => import('./settings/SettingsPage'));
+const PresentationWorkspace = lazy(() => import('./presentation/PresentationWorkspace').then(m => ({default:m.PresentationWorkspace})));
 type DialogState = { type: 'new-document'|'new-project'|'new-folder'|'rename-project'|'rename-folder'|'delete-project'|'delete-folder'|'help'|'template'|'new-workspace'|'rename-workspace'|'tags'; id?: string; parent?: string | null; item?: ItemRef; template?: TemplateId; importFile?: boolean };
 function App() {
   const { t, dir, language } = useI18n();
@@ -54,16 +59,19 @@ function App() {
   const [projects, setProjects] = useState<DocumentProject[]>([]);
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const projectsRef = useRef(projects), foldersRef = useRef(folders);
+  const chatUndo=useRef(new Map<string,{before:DocumentProject;after:number}>());
   const [selected, setSelected] = useState(''), [loaded, setLoaded] = useState(false);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [name, setName] = useState(''), [nameError, setNameError] = useState(''), [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false), [previewOpen, setPreviewOpen] = useState(false);
+  const [studioPreview,setStudioPreview]=useState(true);
   const [previewData, setPreviewData] = useState<Uint8Array | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false), [previewError, setPreviewError] = useState('');
   const [refresh, setRefresh] = useState(0), [customPreviewWidth, setPreviewWidth] = useState<number | null>(null), [resizing, setResizing] = useState(false);
   const [previewMode, setPreviewMode] = useState<'edit' | 'pdf'>('edit');
   const previewWidth = customPreviewWidth ?? 45;
   const [previewExpanded, setPreviewExpanded] = useState(false);
+  const [studioTools,setStudioTools]=useState(false);
   const split = useRef<HTMLDivElement>(null);
   const cache = useRef<{project: DocumentProject; data: Uint8Array} | null>(null);
   const previewProjectId = useRef<string | null>(null);
@@ -79,16 +87,6 @@ function App() {
       try {
         let next = await loadProjects();
         let dirs = await loadFolders();
-        // Remove the bundled demo records that older builds saved into the workspace.
-        const isDemoProject = (p: DocumentProject) => p.id.startsWith('ply-reference-document-') ||
-          ((p.id === 'mhd-default' || p.id === 'sample-1') && p.template === 'mhd' && p.title === 'تقرير الأداء والتطوير الرقمي');
-        const isDemoFolder = (f: FolderItem) => f.id.startsWith('ply-');
-        const demoProjects = next.filter(isDemoProject), demoFolders = dirs.filter(isDemoFolder);
-        for (const p of demoProjects) await removeProject(p.id);
-        for (const f of demoFolders) await deleteFolderRemote(f.id);
-        next = next.filter(p => !isDemoProject(p));
-        dirs = dirs.filter(f => !isDemoFolder(f));
-        localStorage.removeItem('folio-reference-workspace-v2');
         if (!live) return;
         replaceProjects(next); replaceFolders(dirs); setSelected(next[0]?.id || '');
       } catch (e) { if (live) fail(e); } finally { if (live) setLoaded(true); }
@@ -243,8 +241,13 @@ function App() {
   }
   function openDocument(id: string) {
     const target = projectsRef.current.find(p => p.id === id);
-    select(id); setPreviewMode('edit'); setPreviewOpen(useSettings.getState().autoOpenPreview && !!target);
-    const store = useWorkspace.getState(); store.addRecent(id); store.setSection('editor');
+    if(!target)return;
+    useChats.getState().openProject(id,target.title);
+    setStudioPreview(true);
+    select(id); setPreviewMode('edit'); setPreviewOpen(true);setPreviewExpanded(true);setStudioTools(false);
+    const store = useWorkspace.getState();
+    if(!store.sidebarCollapsed)store.toggleSidebar();
+    store.addRecent(id); store.setSection('editor');
   }
   async function createFromTemplate(kind: 'pdf' | 'word' | 'excel', id: string) {
     if (kind === 'pdf') { openDialog({type:'new-document', template: id as TemplateId}); return; }
@@ -255,9 +258,102 @@ function App() {
       await persistProject(p); replaceProjects([p, ...projectsRef.current]); openDocument(p.id);
     } catch (e) { fail(e); }
   }
-  async function createDocument(draft: DraftInput) {
+  async function createDocument(draft: DraftInput, chatId?:string) {
     const p: DocumentProject = {...draft, id: crypto.randomUUID(), updatedAt: Date.now(), workspaceId, folderId: dialog?.parent || null};
-    await persistProject(p); replaceProjects([p, ...projectsRef.current]); openDocument(p.id);
+    await persistProject(p); replaceProjects([p, ...projectsRef.current]);
+    if(chatId)useChats.getState().linkProject(chatId,p.id);
+    openDocument(p.id);
+    return p.id;
+  }
+  async function editFromChat(chatId:string,request:string,online:boolean,signal:AbortSignal) {
+    const chat=useChats.getState().chats.find(c=>c.id===chatId);
+    let current=projectsRef.current.find(p=>p.id===chat?.projectId);
+    if(!current)throw Error('Open a file first.');
+    const before=structuredClone(current);
+    if(current.deck?.task&&!current.deck.task.paused || current.deck?.generation){
+      const deck={...current.deck!,task:current.deck?.task?{...current.deck.task,paused:true}:undefined,
+        generation:undefined,revision:current.deck!.revision+1};
+      await commitDeck(current.id,deck,current.deck!.revision);
+      current=projectsRef.current.find(p=>p.id===current!.id)!;
+    }
+    const revision=current.updatedAt;
+    const next=await editProject(current,request,useAgentSelection.getState().selection,online,signal);
+    signal.throwIfAborted();
+    const latest=projectsRef.current.find(p=>p.id===current!.id);
+    if(next!==current&&latest?.updatedAt!==revision)throw Error('The file changed. Try the edit again.');
+    if(next!==current){
+      const saved={...next,updatedAt:Date.now()};
+      if(saved.deck&&current.deck)await persistDeckRevision(saved,current.deck.revision);else await persistProject(saved);
+      replaceProjects(projectsRef.current.map(p=>p.id===saved.id?saved:p));
+    }
+    const after=projectsRef.current.find(p=>p.id===current!.id)!;
+    const undoId=crypto.randomUUID();chatUndo.current.set(undoId,{before,after:after.updatedAt});
+    return undoId;
+  }
+  async function undoChatEdit(id:string){
+    const entry=chatUndo.current.get(id);if(!entry)throw Error('This undo is no longer available.');
+    const current=projectsRef.current.find(p=>p.id===entry.before.id);
+    if(!current||current.updatedAt!==entry.after)throw Error('The file changed. Use its version history to undo.');
+    const restored={...entry.before,updatedAt:Date.now()};
+    if(restored.deck&&current.deck)restored.deck={...restored.deck,revision:current.deck.revision+1};
+    if(restored.deck&&current.deck)await persistDeckRevision(restored,current.deck.revision);else await persistProject(restored);
+    replaceProjects(projectsRef.current.map(p=>p.id===restored.id?restored:p));chatUndo.current.delete(id);
+  }
+  async function convertFromChat(chatId:string,kinds:('word'|'pdf'|'excel'|'presentation')[]){
+    const chat=useChats.getState().chats.find(c=>c.id===chatId);
+    const source=projectsRef.current.find(p=>p.id===chat?.projectId);
+    if(!source)throw Error('Open a file first.');
+    const drafts=await convertProject(source,kinds), ids:string[]=[];
+    for(const draft of drafts){
+      const p:DocumentProject={...draft,id:crypto.randomUUID(),workspaceId:source.workspaceId,folderId:source.folderId,updatedAt:Date.now()};
+      await persistProject(p);replaceProjects([p,...projectsRef.current]);ids.push(p.id);
+    }
+    if(ids.length){useChats.getState().linkProject(chatId,ids[0]);openDocument(ids[0]);}
+    return ids;
+  }
+  async function commitDeck(id: string, deck: Deck, expected: number) {
+    const current = projectsRef.current.find(p => p.id === id);
+    if (!current?.deck || current.deck.revision !== expected) throw Error('Presentation revision conflict');
+    const next = {...current, deck, updatedAt:Date.now()};
+    await persistDeckRevision(next,expected);
+    replaceProjects(projectsRef.current.map(p => p.id === id ? next : p));
+  }
+  async function exportPresentation(format: 'pptx'|'pdf') {
+    if (!project?.deck || busy || project.deck.generation) return;
+    setBusy(true); setNotice('');
+    try {
+      const exporter = await import('./presentation/export');
+      const blob = format === 'pptx' ? await exporter.buildPptx(project.deck) : await exporter.buildDeckPdf(project.deck);
+      const fileName = project.title + '.' + format;
+      if (desktop) {
+        const path = await save({defaultPath:fileName, filters:[{name:format.toUpperCase(),extensions:[format]}]});
+        if (path) {
+          await invoke('write_pdf', {path,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))});
+          setNotice(t('Export completed'));
+        }
+      } else {
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = fileName; a.click();
+        setTimeout(() => URL.revokeObjectURL(url),1000); setNotice(t('Export completed'));
+      }
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  }
+  async function exportPresentationSource(source: DeckSource) {
+    if (busy) return;
+    setBusy(true); setNotice('');
+    try {
+      const {buildSourceCopy} = await import('./presentation/export');
+      const blob = await buildSourceCopy(source), fileName = source.name.replace(/\.(xlsx|csv|txt)$/i,'') + ' - copy.xlsx';
+      if (desktop) {
+        const path = await save({defaultPath:fileName, filters:[{name:'Excel',extensions:['xlsx']}]});
+        if (!path) return;
+        await invoke('write_pdf', {path,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))});
+      } else {
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = fileName; a.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
+      }
+      setNotice(t('Export completed'));
+    } catch (e) { fail(e); } finally { setBusy(false); }
   }
   const actions: WorkspaceActions = {
     item: (action, item, target) => { void handleItem(action, item, target); },
@@ -348,11 +444,14 @@ function App() {
     'rename-folder':'Rename folder','delete-project':'Delete project?','delete-folder':'Delete folder?',
     'new-workspace':'New workspace','rename-workspace':'Rename workspace'};
   return <WorkspaceFrame projects={visible.projects} folders={visible.folders} actions={actions}>
-    <div className="workspace-scene">
-    {section === 'home' ? <div className="home-chat-layout">
-      <header className="home-chat-header"><strong>{t('Home')}</strong></header>
-        <ChatHome/>
-    </div> :
+    <div className={'workspace-scene studio-scene '+(section==='editor'&&studioPreview?'has-preview':'')}>
+      <div className="studio-chat-pane" hidden={section!=='home'&&section!=='editor'}>
+        <ChatHome onCreate={async (draft,chatId)=>createDocument(draft,chatId)} projects={visible.projects}
+          onOpen={openDocument} previewOpen={section==='editor'&&studioPreview}
+          onUndo={undoChatEdit} onEdit={editFromChat} onConvert={convertFromChat}/>
+      </div>
+      <div className="studio-preview" hidden={section==='home'||(section==='editor'&&!studioPreview)}>
+    {section === 'home' ? null :
       section === 'settings' ? <Suspense fallback={null}><SettingsPage onBack={() => {
       useWorkspace.getState().setSection(settingsReturnSection.current === 'settings' ? 'home' : settingsReturnSection.current);
     }}/></Suspense> :
@@ -362,16 +461,29 @@ function App() {
       </div> :
       section !== 'editor' ? <WorkspaceBrowser projects={visible.projects} folders={visible.folders}
         trashProjects={visible.trashProjects} trashFolders={visible.trashFolders} allFolders={visible.allFolders} actions={actions}/> :
-    <main className="main">
+      project?.kind === 'presentation' && project.deck ? <Suspense fallback={null}>
+        <PresentationWorkspace key={project.id} projectId={project.id} deck={project.deck} title={project.title}
+          onBack={() => setStudioPreview(false)}
+          onCommit={(deck,expected) => commitDeck(project.id,deck,expected)}
+          onExport={format => {void exportPresentation(format);}}
+          onExportSource={source => {void exportPresentationSource(source);}}/>
+      </Suspense> :
+    <main className={'main studio-document '+(studioTools?'show-document-tools':'')}>
       <header className="topbar" dir="ltr"><div className="crumb">
-        <button className="icon-btn" data-tip={t('Back')} aria-label={t('Back')} onClick={() => { setPreviewOpen(false); useWorkspace.getState().setSection('documents'); }}><ArrowLeft size={17}/></button>
-        <span className="divider"/><button className="crumb-link" onClick={() => useWorkspace.getState().setSection('documents')}>{t('Workspace')}</button><Right size={13}/><strong dir="auto">{project?.title || t('Projects')}</strong>
+        <button className="icon-btn" data-tip={t('Close preview')} aria-label={t('Close preview')} onClick={() => { setPreviewOpen(false); setStudioPreview(false); }}><ArrowLeft size={17}/></button>
+        <strong dir="auto">{project?.title || t('Projects')}</strong>
       </div><div className="actions">
-        <button className={'secondary ' + (previewOpen ? 'pressed' : '')} aria-pressed={previewOpen} disabled={!project} onClick={() => setPreviewOpen(v => !v)}><Eye/> {t('Preview')}</button>
         <button className="primary" disabled={!project || busy} onClick={() => { void exportDocument(); }}><Download/> {t(exportLabel)}</button>
+        <Dropdown.Root dir={dir}><Dropdown.Trigger className="icon-btn" aria-label={language==='ar'?'المزيد من الخيارات':'More options'} data-tip={language==='ar'?'المزيد من الخيارات':'More options'}><More size={18}/></Dropdown.Trigger>
+          <Dropdown.Portal><Dropdown.Content className="context-menu" sideOffset={5} collisionPadding={8}>
+            <Dropdown.Item className="context-item" onSelect={()=>setStudioTools(v=>!v)}>{language==='ar'?'أدوات التصميم':'Design tools'}</Dropdown.Item>
+            <Dropdown.Item className="context-item" onSelect={()=>{setPreviewOpen(true);setPreviewExpanded(v=>!v);}}>
+              {previewExpanded?(language==='ar'?'إظهار المحرر':'Show editor'):(language==='ar'?'عرض الصفحة فقط':'Show page only')}</Dropdown.Item>
+            <Dropdown.Item className="context-item" onSelect={()=>itemDialog('rename',{type:'project',id:project!.id})}>{t('Rename')}</Dropdown.Item>
+          </Dropdown.Content></Dropdown.Portal></Dropdown.Root>
       </div></header>
       <div className={'split-layout ' + (resizing ? 'is-resizing ' : '') + (previewOpen && previewExpanded ? 'preview-expanded' : '')} ref={split} style={{'--preview-size': previewWidth + '%'} as React.CSSProperties}>
-        <section className="workspace-main" inert={previewOpen && previewExpanded} aria-hidden={previewOpen && previewExpanded}>
+        {!(previewOpen&&previewExpanded)&&<section className="workspace-main">
           <div className="editor-heading"><h1 dir="auto">{project?.title || t('Projects')}</h1>
             <div className="document-controls">{project && projectKind(project) === 'pdf' && <TemplateStrip project={project} onOpen={() => openDialog({type:'template'})}/>}
               {project && <Dropdown.Root dir={dir}><Dropdown.Trigger className="icon-btn" aria-label={t('Project options')}><More size={18}/></Dropdown.Trigger>
@@ -388,7 +500,7 @@ function App() {
           </Suspense> :
             <div className="empty"><FolderOpen size={25}/><p>{t('Create a project to start editing.')}</p><button className="primary" onClick={() => openDialog({type:'new-project'})}><Plus/> {t('New project')}</button></div>}
           {showWordCount && <div className="statusbar" dir={dir}><span>{statusInfo}</span></div>}
-        </section>
+        </section>}
         <aside className={'preview-pane ' + (previewOpen ? 'open' : '')} aria-hidden={!previewOpen} inert={!previewOpen}>
           <div className="resize-handle" role="separator" aria-label={t('Resize preview')} aria-orientation="vertical" tabIndex={previewOpen && !previewExpanded ? 0 : -1}
             onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setResizing(true); }}
@@ -398,10 +510,10 @@ function App() {
             onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setPreviewWidth(w => Math.max(28, Math.min(85, (w ?? 45) + (e.key === 'ArrowLeft' ? 3 : -3)))); } }}/>
           {(previewOpen || previewData) && <Suspense fallback={<div className="preview-message">{t('Loading preview…')}</div>}>
             {project && projectKind(project) === 'word' && project.word ?
-              <WordPreviewPane doc={project.word} expanded={previewExpanded} onToggleExpanded={() => setPreviewExpanded(v => !v)}
+              <WordPreviewPane doc={project.word} projectId={project.id} expanded={previewExpanded} onToggleExpanded={() => setPreviewExpanded(v => !v)}
                 onClose={() => setPreviewOpen(false)} onChange={word => updateProject(project.id, {word})}/> :
             project && projectKind(project) === 'excel' && project.excel ?
-              <ExcelPreviewPane workbook={project.excel} expanded={previewExpanded} onToggleExpanded={() => setPreviewExpanded(v => !v)}
+              <ExcelPreviewPane workbook={project.excel} projectId={project.id} expanded={previewExpanded} onToggleExpanded={() => setPreviewExpanded(v => !v)}
                 onClose={() => setPreviewOpen(false)} onChange={excel => updateProject(project.id, {excel})}/> :
             project && projectKind(project) === 'pdf' && previewMode === 'edit' ?
               <PdfEditPreview project={project} expanded={previewExpanded}
@@ -422,9 +534,10 @@ function App() {
         </aside>
       </div>
     </main>}
+      </div>
     </div>
     {notice && <div className="toast" role="status"><span>{notice}</span><button className="icon-btn" onClick={() => setNotice('')} aria-label={t('Close')}>×</button></div>}
-    {dialog?.type === 'new-document' && <Suspense fallback={null}><NewDocumentDialog initialTemplate={dialog.template} initialMode={dialog.importFile ? 'import' : undefined} onClose={() => setDialog(null)} onCreate={createDocument}/></Suspense>}
+    {dialog?.type === 'new-document' && <Suspense fallback={null}><NewDocumentDialog initialTemplate={dialog.template} initialMode={dialog.importFile ? 'import' : undefined} onClose={() => setDialog(null)} onCreate={async draft=>{await createDocument(draft);}}/></Suspense>}
     {dialog?.type === 'tags' && <Modal title={t('Edit tags')} onClose={() => setDialog(null)}>
       <form onSubmit={e => { void saveTags(e); }}>
         <label className="field-label">{t('Tags separated by commas')}<input value={name} onChange={e => setName(e.target.value)} dir="auto" autoFocus/></label>

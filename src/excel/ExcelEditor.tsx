@@ -1,3 +1,4 @@
+import {useAgentSelection} from '../agent/selection';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ImagePlus, Palette, Plus, Trash2 } from 'lucide-react';
 import { readImageFile } from '../editor/imageTools';
@@ -58,7 +59,7 @@ function CellInput({ raw, computed, visual, active, onFocus, onCommit, inputRef 
     }}/>;
 }
 
-export function ExcelEditor({ project, onChangeWorkbook }: { project: { title: string; excel?: ExcelWorkbook }; onChangeWorkbook: (workbook: ExcelWorkbook) => void }) {
+export function ExcelEditor({ project, onChangeWorkbook }: { project: { id:string; title: string; excel?: ExcelWorkbook }; onChangeWorkbook: (workbook: ExcelWorkbook) => void }) {
   const { t } = useI18n();
   const workbook = project.excel;
   const [sheetIndex, setSheetIndex] = useState(0);
@@ -134,6 +135,12 @@ export function ExcelEditor({ project, onChangeWorkbook }: { project: { title: s
 
   const activeRaw = activeCell ? rawText(sheet.rows[activeCell.r]?.[activeCell.c]?.v) : '';
   const activeRef = activeCell ? cellRef(activeCell.r, activeCell.c) : '';
+  const setSelection=useAgentSelection(s=>s.setSelection);
+  useEffect(()=>{
+    setSelection(activeCell&&!activeRaw.trimStart().startsWith('=')?{projectId:project.id,label:activeRef,
+      text:activeRaw,sheet:sheetIndex,row:activeCell.r,column:activeCell.c}:null);
+    return ()=>setSelection(null);
+  },[project.id,activeRef,activeRaw,sheetIndex,activeCell,setSelection]);
   const fontFamily = theme.font === 'serif' ? "Georgia, 'Times New Roman', 'IBM Plex Sans Arabic', serif" : "'IBM Plex Sans Arabic', Inter, Tahoma, sans-serif";
 
   return <div className="editor-shell excel-editor">

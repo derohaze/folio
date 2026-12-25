@@ -113,6 +113,20 @@ export async function persistProject(project: DocumentProject) {
   writeLocalProject(project);
 }
 
+/** Save a presentation only if its stored revision still matches the editor. */
+export async function persistDeckRevision(project: DocumentProject, expected: number) {
+  if (!project.deck || project.deck.revision !== expected + 1) throw Error('Invalid presentation revision');
+  if (desktop) return enqueue(() => invoke('save_deck_revision', {project, expectedRevision:expected}));
+  const save = async () => {
+    const current = readLocal<DocumentProject>(projectPrefix + project.id);
+    if (current?.deck?.revision !== expected) throw Error('Presentation revision conflict');
+    writeLocalProject(project);
+  };
+  if (typeof navigator !== 'undefined' && navigator.locks)
+    return navigator.locks.request('folio-project-' + project.id, save);
+  return save();
+}
+
 export async function removeProject(id: string) {
   if (desktop) return enqueue(() => invoke('delete_project', { id }));
   localStorage.removeItem(projectPrefix + id);

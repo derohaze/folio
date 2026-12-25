@@ -16,7 +16,10 @@ function mergeGrid(merges: ExcelMerge[] = []): MergeGrid {
   return { starts, covered };
 }
 
-export function ExcelSheetPreview({ sheet, workbook }: { sheet: ExcelSheet; workbook: ExcelWorkbook }) {
+type CellSelection={sheet:number;row:number;column:number;text:string};
+export function ExcelSheetPreview({ sheet, workbook, sheetIndex=0, onSelectCell, selectedCell }: {
+  sheet: ExcelSheet; workbook: ExcelWorkbook; sheetIndex?:number; onSelectCell?:(cell:CellSelection)=>void; selectedCell?:CellSelection|null;
+}) {
   const { design, accent, font } = resolveExcelTheme(workbook);
   const paper = excelPaper(design);
   const { starts, covered } = useMemo(() => mergeGrid(sheet.merges), [sheet.merges]);
@@ -52,7 +55,11 @@ export function ExcelSheetPreview({ sheet, workbook }: { sheet: ExcelSheet; work
                     whiteSpace: visual.wrap ? 'pre-wrap' : undefined,
                   };
                   if (visual.align === 'left') { style.direction = 'ltr'; style.textAlign = 'left'; }
-                  return <td key={c} colSpan={merge?.cs} rowSpan={merge?.rs} style={style}>{display}</td>;
+                  const select=()=>onSelectCell?.({sheet:sheetIndex,row:r,column:c,text:String(cell.v??'')});
+                  return <td key={c} colSpan={merge?.cs} rowSpan={merge?.rs} style={style}
+                    className={selectedCell?.sheet===sheetIndex&&selectedCell.row===r&&selectedCell.column===c?'xl-selected-cell':undefined}
+                    tabIndex={onSelectCell?0:undefined} onClick={select} onFocus={select}
+                    onKeyDown={e=>{if(e.key==='Enter')select();}}>{display}</td>;
                 })}
               </tr>;
             })}
@@ -72,9 +79,12 @@ export function ExcelSheetPreview({ sheet, workbook }: { sheet: ExcelSheet; work
   </div>;
 }
 
-export function ExcelPreview({ workbook }: { workbook: ExcelWorkbook }) {
+export function ExcelPreview({ workbook,onSelectCell,selectedCell }: {
+  workbook:ExcelWorkbook;onSelectCell?:(cell:CellSelection)=>void;selectedCell?:CellSelection|null;
+}) {
   return <div className="excel-previews">
-    {workbook.sheets.map((sheet, i) => <ExcelSheetPreview key={i} sheet={sheet} workbook={workbook}/>)}
+    {workbook.sheets.map((sheet, i) => <ExcelSheetPreview key={i} sheet={sheet} workbook={workbook} sheetIndex={i}
+      onSelectCell={onSelectCell} selectedCell={selectedCell}/>)}
   </div>;
 }
 

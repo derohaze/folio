@@ -3,7 +3,7 @@ use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use rand::RngCore;
-use rusqlite::{params, Connection, OpenFlags};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::io::Read;
@@ -286,10 +286,47 @@ fn save_project(db: State<Db>, key: State<Vault>, project: Value) -> Result<(), 
     let id = project["id"].as_str().ok_or("Missing project ID")?;
     let plain = project.to_string();
     let encrypted = encrypt_record(&key.0, "projects", id, &plain)?;
-    db.0.lock()
-        .map_err(|e| e.to_string())?
+    let db = db.0.lock().map_err(|e| e.to_string())?;
+    if let Some(revision) = project["deck"]["revision"].as_u64() {
+        let raw: Option<String> = db.query_row("SELECT data FROM projects WHERE id=?1", params![id], |r| r.get(0))
+            .optional().map_err(|e| e.to_string())?;
+        if let Some(raw) = raw {
+            let current: Value = serde_json::from_str(&decrypt_record(&key.0, "projects", id, &raw)?)
+                .map_err(|e| e.to_string())?;
+            if current["deck"]["revision"].as_u64() != Some(revision) {
+                return Err("Presentation revision conflict".into());
+            }
+        }
+    }
+    db
         .execute("INSERT INTO projects(id,data) VALUES (?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data", params![id, encrypted])
         .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+// Deck edits use a revision check while holding the same database lock as the write.
+fn validate_deck_revision(project: &Value, expected: u64) -> Result<(), String> {
+    let next = expected.checked_add(1).ok_or("Invalid presentation revision")?;
+    if project["kind"].as_str() != Some("presentation") || project["deck"]["revision"].as_u64() != Some(next) {
+        return Err("Invalid presentation revision".into());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn save_deck_revision(db: State<Db>, key: State<Vault>, project: Value, expected_revision: u64) -> Result<(), String> {
+    let id = project["id"].as_str().ok_or("Missing project ID")?;
+    validate_deck_revision(&project, expected_revision)?;
+    let db = db.0.lock().map_err(|e| e.to_string())?;
+    let raw: String = db.query_row("SELECT data FROM projects WHERE id=?1", params![id], |r| r.get(0))
+        .optional().map_err(|e| e.to_string())?.ok_or("Project not found")?;
+    let current: Value = serde_json::from_str(&decrypt_record(&key.0, "projects", id, &raw)?)
+        .map_err(|e| e.to_string())?;
+    if current["deck"]["revision"].as_u64() != Some(expected_revision) {
+        return Err("Presentation revision conflict".into());
+    }
+    let encrypted = encrypt_record(&key.0, "projects", id, &project.to_string())?;
+    db.execute("UPDATE projects SET data=?1 WHERE id=?2", params![encrypted, id]).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -485,13 +522,22 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_projects, save_project, delete_project, list_folders, save_folder, delete_folder, render_pdf, write_pdf, nous::nous_chat, nous::nous_cancel, nous::nous_title, nous::nous_summarize, chat_memory::memory_list, chat_memory::memory_save, chat_memory::memory_delete])
+        .invoke_handler(tauri::generate_handler![list_projects, save_project, save_deck_revision, delete_project, list_folders, save_folder, delete_folder, render_pdf, write_pdf, nous::nous_status, nous::nous_chat, nous::nous_cancel, nous::nous_title, nous::nous_summarize, chat_memory::memory_list, chat_memory::memory_save, chat_memory::memory_delete])
         .run(tauri::generate_context!()).expect("error running Folio");
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deck_revision_requires_the_next_valid_revision() {
+        let project = serde_json::json!({"kind":"presentation", "deck":{"revision":4}});
+        assert!(validate_deck_revision(&project, 3).is_ok());
+        assert!(validate_deck_revision(&project, 2).is_err());
+        assert!(validate_deck_revision(&serde_json::json!({"kind":"word", "deck":{"revision":4}}), 3).is_err());
+        assert!(validate_deck_revision(&serde_json::json!({"kind":"presentation"}), u64::MAX).is_err());
+    }
 
     #[test]
     fn previous_install_is_copied_once_without_overwriting_new_data() {

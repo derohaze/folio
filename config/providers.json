@@ -1,0 +1,9 @@
+{
+  "deepseek": {"label":"DeepSeek · Nous","baseUrl":"https://nousai.site/api/v1","keyEnv":"NOUS_API_KEY","model":"nous/deepseek-v4.1-flash-1214-free"},
+  "nous": {"label":"Nous","baseUrl":"https://nousai.site/api/v1","keyEnv":"NOUS_API_KEY","model":""},
+  "openai": {"label":"OpenAI","baseUrl":"https://api.openai.com/v1","keyEnv":"OPENAI_API_KEY","model":"gpt-4.1"},
+  "gemini": {"label":"Gemini","baseUrl":"https://generativelanguage.googleapis.com/v1beta/openai","keyEnv":"GEMINI_API_KEY","model":"gemini-2.5-flash"},
+  "anthropic": {"label":"Claude","baseUrl":"https://api.anthropic.com/v1","keyEnv":"ANTHROPIC_API_KEY","model":"claude-sonnet-4-5"},
+  "ollama": {"label":"Ollama","baseUrl":"http://127.0.0.1:11434/v1","keyEnv":"","model":"llama3.2"},
+  "compatible": {"label":"OpenAI-compatible","baseUrl":"","keyEnv":"COMPATIBLE_API_KEY","model":""}
+}

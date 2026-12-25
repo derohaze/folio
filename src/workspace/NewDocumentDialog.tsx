@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { FilePlus2, Clipboard, FileUp, LayoutTemplate, ImagePlus, FileText, Table, ChevronDown } from 'lucide-react';
+import { FilePlus2, Clipboard, FileUp, LayoutTemplate, ImagePlus, FileText, Table, ChevronDown, Presentation } from 'lucide-react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { Modal } from '../ui/Modal';
@@ -16,8 +16,10 @@ import { blankWorkbook, excelFromTemplate, excelTemplates } from '../excel/excel
 import { templateSample } from '../templates/templateSamples';
 import type { WordDocument } from '../word/wordTypes';
 import type { ExcelWorkbook } from '../excel/excelTypes';
+import type { Deck } from '../presentation/deck';
+import { PresentationSetup } from '../presentation/PresentationSetup';
 
-export type DraftInput = { title: string; kind: DocumentKind; content: string; template?: TemplateId; cover?: Cover; showCover?: boolean; word?: WordDocument; excel?: ExcelWorkbook };
+export type DraftInput = { title: string; kind: DocumentKind; content: string; template?: TemplateId; cover?: Cover; showCover?: boolean; word?: WordDocument; excel?: ExcelWorkbook; deck?: Deck };
 const modes = [
   {id:'blank', label:'Blank document', Icon:FilePlus2},
   {id:'paste', label:'Paste text', Icon:Clipboard},
@@ -27,7 +29,8 @@ const modes = [
 const kinds = [
   {id:'pdf', label:'PDF document', hint:'Rich text with PDF export', Icon:FileText},
   {id:'word', label:'Word document', hint:'Components with live preview', Icon:LayoutTemplate},
-  {id:'excel', label:'Excel spreadsheet', hint:'Editable cells and formulas', Icon:Table}
+  {id:'excel', label:'Excel spreadsheet', hint:'Editable cells and formulas', Icon:Table},
+  {id:'presentation', label:'Presentation', hint:'Editable slides and charts', Icon:Presentation}
 ] as const;
 type Mode = typeof modes[number]['id'];
 function Swap({open, children}: {open: boolean; children: React.ReactNode}) {
@@ -137,6 +140,8 @@ export function NewDocumentDialog({onClose, onCreate, initialTemplate, initialMo
     } catch (e) { setError(String(e)); }
     finally { setBusy(false); }
   }
+  if (kind === 'presentation') return <PresentationSetup onClose={onClose}
+    onCreate={(title,deck) => onCreate({title,kind:'presentation',content:'',deck})}/>;
   return <Modal title={t('New document')} onClose={onClose} className="create-dialog" testId="new-document-dialog">
     <form onSubmit={e => { void submit(e); }} noValidate>
       <div className="kind-switch" role="group" aria-label={t('Document type')}>

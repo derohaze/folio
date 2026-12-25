@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ArrowLeft, ArrowRight, ChevronRight, ChevronDown,
-  Plus, FileText, FileType, FileSpreadsheet, BriefcaseBusiness, Star, Folder, FolderOpen, Search, Trash2, Clock3, LayoutTemplate, MoreHorizontal,
+  Plus, FileText, FileType, FileSpreadsheet, Presentation, BriefcaseBusiness, Star, Folder, FolderOpen, Search, Trash2, Clock3, LayoutTemplate, MoreHorizontal,
   Pencil, Copy, Tags, FolderInput } from 'lucide-react';
 import { useWorkspace, workspaceDisplayName } from './store';
 import { useI18n } from '../i18n';
@@ -186,8 +186,8 @@ function FileTable({projects, folders, actions, selection, select, open, scrollR
         onClick={e => select('p:'+p.id,e)} onDoubleClick={() => !trashed && open(p.id)}
         onKeyDown={e => { if (e.target === e.currentTarget && e.key === 'Enter' && !trashed) open(p.id); }}
         draggable={!trashed} onDragStart={e => dragItem(e, {type:'project', id:p.id})}>
-        <span className="file-name" role="cell">{projectKind(p) === 'excel' ? <FileSpreadsheet size={17}/> : projectKind(p) === 'word' ? <FileType size={17}/> : <FileText size={17}/>}<span dir="auto">{p.title}</span>{p.favorite && <Star className="favorite-star" size={14}/>}</span>
-        <span role="cell">{t(projectKind(p) === 'word' ? 'Word' : projectKind(p) === 'excel' ? 'Excel' : 'PDF')}</span><span role="cell">{new Date(p.updatedAt).toLocaleDateString(language, {month:'short', day:'numeric', year:'numeric'})}</span>
+        <span className="file-name" role="cell">{projectKind(p) === 'presentation' ? <Presentation size={17}/> : projectKind(p) === 'excel' ? <FileSpreadsheet size={17}/> : projectKind(p) === 'word' ? <FileType size={17}/> : <FileText size={17}/>}<span dir="auto">{p.title}</span>{p.favorite && <Star className="favorite-star" size={14}/>}</span>
+        <span role="cell">{t(projectKind(p) === 'presentation' ? 'Presentation' : projectKind(p) === 'word' ? 'Word' : projectKind(p) === 'excel' ? 'Excel' : 'PDF')}</span><span role="cell">{new Date(p.updatedAt).toLocaleDateString(language, {month:'short', day:'numeric', year:'numeric'})}</span>
         <span role="cell">{formatSize(projectBytes(p), language)}</span><span role="cell"><span className="status-pill">{t('Draft')}</span></span>
         <span role="cell" className="file-menu-cell" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>
           <Menu.Root><Menu.Trigger className="small-icon" aria-label={t('Project options')} data-tip={t('Project options')}><MoreHorizontal size={18}/></Menu.Trigger>

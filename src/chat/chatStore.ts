@@ -3,9 +3,9 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { useSyncExternalStore } from 'react';
 import { chatSqlStorage } from './chatSqlStorage';
 
-export type ChatResponse = {text: string; reasoning?: string; thinkingSeconds?: number; tools?: string[]; provider?: 'nous'; error?: string; stopped?: boolean; feedback?: 'up' | 'down'; createdAt?: number};
+export type ChatResponse = {text: string; reasoning?: string; thinkingSeconds?: number; tools?: string[]; provider?: import('../workspace/settings').ModelProvider; error?: string; stopped?: boolean; feedback?: 'up' | 'down'; createdAt?: number; artifacts?: string[]; undoId?: string};
 export type ChatContext = {version: 1; through: number; summary: string; source: 'model' | 'local'};
-export type Chat = { id: string; title: string; titleSource?: 'pending' | 'auto' | 'manual'; messages: string[]; responses?: Record<number, ChatResponse>; context?: ChatContext; imageTurns?: number[]; updatedAt: number };
+export type Chat = { id: string; title: string; projectId?: string; titleSource?: 'pending' | 'auto' | 'manual'; messages: string[]; responses?: Record<number, ChatResponse>; context?: ChatContext; imageTurns?: number[]; updatedAt: number };
 export function needsGeneratedTitle(chat: Chat) {
   return chat.titleSource === 'pending' || (!chat.titleSource && chat.title === chat.messages[0]?.slice(0, 60));
 }
@@ -15,6 +15,8 @@ type ChatState = {
   navigationVersion: number;
   newChat: () => void;
   selectChat: (id: string) => void;
+  linkProject: (chatId: string, projectId: string) => void;
+  openProject: (projectId: string, title: string) => void;
   renameChat: (id: string, title: string) => void;
   setGeneratedTitle: (id: string, title: string) => void;
   deleteChat: (id: string) => void;
@@ -31,6 +33,13 @@ export const useChats = create<ChatState>()(persist((set, get) => ({
   selectChat: id => {
     if (get().activeId !== id && get().chats.some(chat => chat.id === id))
       set(state => ({activeId: id, navigationVersion: state.navigationVersion + 1}));
+  },
+  linkProject: (chatId, projectId) => set(s => ({chats:s.chats.map(c => c.id === chatId ? {...c, projectId} : c)})),
+  openProject: (projectId, title) => {
+    const existing = get().chats.find(c => c.projectId === projectId);
+    if (existing) { get().selectChat(existing.id); return; }
+    const chat: Chat = {id:crypto.randomUUID(), projectId, title, titleSource:'manual', messages:[], updatedAt:Date.now()};
+    set(s => ({activeId:chat.id, chats:[chat, ...s.chats], navigationVersion:s.navigationVersion + 1}));
   },
   renameChat: (id, title) => {
     const name = Array.from(title.trim()).slice(0, 60).join('');

@@ -8,10 +8,11 @@ import { wordTemplates } from '../word/wordTemplates';
 import { excelTemplates } from '../excel/excelTemplates';
 import type { TemplateId } from '../templates/report';
 import { useWorkspace } from '../workspace/store';
-import { useSettings, type AccentId, type EditorFontSize } from '../workspace/settings';
+import { useSettings, type AccentId, type EditorFontSize, type ModelProvider } from '../workspace/settings';
 import { brand } from '../brand';
 import folioWordmark from '../../assets/brand/folio-wordmark-dark.svg';
 import './settings.css';
+import {AgentMemoryDialog} from '../chat/AgentMemoryDialog';
 
 type PageId = 'general' | 'editor' | 'documents' | 'about';
 const pages: { id: PageId; label: string }[] = [
@@ -23,6 +24,12 @@ const accents: { id: AccentId; label: string; color: string }[] = [
   { id: 'blue', label: 'Blue', color: '#3b82f6' }, { id: 'rose', label: 'Rose', color: '#f472b6' },
 ];
 const sizes: EditorFontSize[] = ['small', 'medium', 'large'];
+const providers:{value:ModelProvider;label:string}[]=[
+  {value:'deepseek',label:'DeepSeek · Nous'},
+  {value:'nous',label:'Nous'},{value:'openai',label:'OpenAI'},
+  {value:'gemini',label:'Gemini'},{value:'anthropic',label:'Claude'},{value:'ollama',label:'Ollama'},
+  {value:'compatible',label:'OpenAI-compatible'},
+];
 
 type Row = { label: string; description: string; control: React.ReactNode };
 
@@ -39,9 +46,19 @@ function SettingsPage({ onBack }: { onBack: () => void }) {
   const excelTemplateOptions = [{ value: '', label: t('Blank spreadsheet') }, ...excelTemplates.map(item => ({ value: item.id, label: t(item.label) }))];
   const [page, setPage] = useState<PageId>('general');
   const [query, setQuery] = useState('');
+  const [memoryOpen,setMemoryOpen]=useState(false);
 
   const rows: Record<PageId, Row[]> = {
     general: [
+      {label:t('AI provider'),description:t('Choose the service used for chat and file creation. Configure its key in the local app configuration.'),
+        control:<SelectField value={settings.modelProvider} options={providers} ariaLabel={t('AI provider')}
+          onChange={value=>settings.update({modelProvider:value as ModelProvider})}/>},
+      {label:t('Model name'),description:t('Leave empty to use the configured default for this provider.'),
+        control:<input className="settings-model-input" aria-label={t('Model name')} dir="ltr" maxLength={200}
+          value={settings.modelOverrides?.[settings.modelProvider]||''}
+          onChange={e=>settings.update({modelOverrides:{...settings.modelOverrides,[settings.modelProvider]:e.target.value}})}/>},
+      {label:t('Agent memory'),description:t('Manage saved conversation notes.'),
+        control:<button className="secondary" onClick={()=>setMemoryOpen(true)}>{t('Manage')}</button>},
       { label: t('Interface language'), description: t('Choose the language of menus and buttons.'),
         control: <SelectField value={language} options={locales.map(l => ({ value: l.code, label: l.name }))}
           onChange={setLanguage} ariaLabel={t('Interface language')}/> },
@@ -94,6 +111,7 @@ function SettingsPage({ onBack }: { onBack: () => void }) {
   const current = pages.find(item => item.id === page)!;
 
   return <div className="settings-page">
+    {memoryOpen&&<AgentMemoryDialog onClose={()=>setMemoryOpen(false)}/>}
     <aside className="settings-nav" aria-label={t('Settings')}>
       <button className="settings-back" onClick={onBack}>{dir === 'rtl' ? <ArrowRight size={16}/> : <ArrowLeft size={16}/>} {t('Back to app')}</button>
       <div className="settings-search"><Search size={15}/><input value={query} onChange={e => setQuery(e.target.value)}

@@ -40,3 +40,4 @@
   .settings-content { padding: 24px 18px 40px; }
 }
 .settings-wordmark { display: block; width: 150px; height: auto; margin: 0 0 12px; }
+.settings-model-input {width:min(230px,100%);padding:8px 10px;border:1px solid var(--folio-line);border-radius:8px;background:var(--folio-input);color:var(--folio-text);font:inherit}

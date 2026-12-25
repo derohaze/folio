@@ -1,8 +1,9 @@
 {
-  "provider": "nous",
+  "provider": "deepseek",
   "baseUrl": "https://nousai.site/api/v1",
   "defaultModel": "nous/deepseek-v4.1-flash-1214-free",
   "reasoningEffort": "high",
+  "profiles": {"nous":{"model":"nous/deepseek-v4.1-flash-1214-free"}},
   "models": [
     {
       "id": "nous/deepseek-v4.1-flash-1214-free",
