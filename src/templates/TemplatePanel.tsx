@@ -6,6 +6,7 @@ import { type Cover, type DocumentProject, type TemplateId, defaultCover, logoUr
 import { hasTemplateCover, templateCatalog, templateDesign } from './templateCatalog';
 import { ColorPicker } from '../editor/ColorPicker';
 import { Switch } from '../ui/Switch';
+import { SelectField } from '../ui/SelectField';
 import { coverForTemplate } from './templateSelection';
 
 export function TemplateStrip({ project, onOpen }: { project: DocumentProject; onOpen: () => void }) {
@@ -25,6 +26,9 @@ export function TemplatePanel({ project, onSave, onClose }: {
   const [loading, setLoading] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
   const { t } = useI18n();
+  const dateLang: 'ar' | 'en' = /[\u0600-\u06ff]/.test(project.content || project.title) ? 'ar' : 'en';
+  const templateOptions = templateCatalog.map(({id, label}) => ({ value: id, label: t(label) }));
+  const fontOptions = [{ value: 'default', label: t('Template default') }, { value: 'sans', label: t('Sans serif') }, { value: 'serif', label: t('Serif') }];
   const logo = logoUrl(cover);
   const currentAccent = cover.accent && /^#[0-9a-f]{6}$/i.test(cover.accent) ? cover.accent : templateDesign(template).accent;
   function selectTemplate(next: TemplateId) {
@@ -59,9 +63,8 @@ export function TemplatePanel({ project, onSave, onClose }: {
   }
   return     <Modal title={t('Template settings')} onClose={onClose} className="template-dialog">
       <p className="dialog-caption">{t('Choose a page design, and show or hide the cover.')}</p>
-      <label className="field-label">{t('Template')}<select value={template} onChange={e => selectTemplate(e.target.value as TemplateId)}>
-        {templateCatalog.map(({id, label}) => <option key={id} value={id}>{t(label)}</option>)}
-      </select></label>
+      <div className="field-label">{t('Template')}<SelectField value={template} options={templateOptions}
+        onChange={value => selectTemplate(value as TemplateId)} ariaLabel={t('Template')}/></div>
       {hasTemplateCover(template) && <div className="check-label"><span>{t('Show cover page')}</span>
         <Switch checked={showCover} onChange={setShowCover} label={t('Show cover page')}/></div>}
       {hasTemplateCover(template) && showCover && <>
@@ -69,7 +72,7 @@ export function TemplatePanel({ project, onSave, onClose }: {
         <div className="cover-settings">
           <div className="cover-mini">
             {logo && <img src={logo} alt={t('Cover logo')}/>}<strong>{cover.title}</strong><span>{cover.brand}</span><small>{cover.website}</small>
-            <small>{cover.subtitle}</small><small>{coverDate(cover)}</small>
+            <small>{cover.subtitle}</small><small>{coverDate(cover, dateLang)}</small>
           </div>
           <div className="logo-settings"><strong>{t('Cover logo')}</strong><p>{t('Optional. Upload a client logo or remove it.')}</p>
             <label className="secondary upload-label"><ImagePlus size={16}/> {t('Upload logo')}
@@ -85,16 +88,13 @@ export function TemplatePanel({ project, onSave, onClose }: {
           <label>{t('Organization')}<input value={cover.brand} onChange={e => field('brand', e.target.value)} dir="auto"/></label>
           <label>{t('Website')}<input value={cover.website} onChange={e => field('website', e.target.value)} dir="ltr"/></label>
           <label>{t('Report description')}<input value={cover.subtitle} onChange={e => field('subtitle', e.target.value)} dir="auto"/></label>
-          <label>{t('Cover date')}<input value={cover.date ?? ''} placeholder={coverDate()} onChange={e => setCover(c => ({ ...c, date: e.target.value || undefined }))} dir="auto"/></label>
+          <label>{t('Cover date')}<input value={cover.date ?? ''} placeholder={coverDate(undefined, dateLang)} onChange={e => setCover(c => ({ ...c, date: e.target.value || undefined }))} dir="auto"/></label>
         </div>
       </>}
       <div className="document-style-fields">
         <strong>{t('Document style')}</strong>
-        <label className="field-label">{t('Typography')}<select value={cover.font || 'default'} onChange={e =>
-          setCover(c => ({...c, font: e.target.value === 'default' ? undefined : e.target.value as 'sans'|'serif'}))}>
-          <option value="default">{t('Template default')}</option>
-          <option value="sans">{t('Sans serif')}</option><option value="serif">{t('Serif')}</option>
-        </select></label>
+        <div className="field-label">{t('Typography')}<SelectField value={cover.font || 'default'} options={fontOptions}
+          onChange={value => setCover(c => ({...c, font: value === 'default' ? undefined : value as 'sans'|'serif'}))} ariaLabel={t('Typography')}/></div>
         <button type="button" className="color-trigger" aria-expanded={colorOpen} onClick={() => setColorOpen(v => !v)}>
           <i style={{background:currentAccent}}/>{t('Accent color')}</button>
         {colorOpen && <ColorPicker value={currentAccent} onChange={accent => setCover(c => ({...c, accent}))}/>}

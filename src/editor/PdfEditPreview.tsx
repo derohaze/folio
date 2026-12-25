@@ -108,6 +108,8 @@ export default function PdfEditPreview({ project, expanded, onToggleExpanded, on
 
   const design = templateDesign(project.template);
   const cover: Cover = project.cover || {title: project.title, brand: '', website: '', subtitle: ''};
+  const coverLang: 'ar' | 'en' = /[\u0600-\u06ff]/.test(project.content || project.title) ? 'ar' : 'en';
+  const coverText = (key: string) => coverLang === 'ar' ? t(key) : key;
   const accent = cover.accent && /^#[0-9a-f]{6}$/i.test(cover.accent) ? cover.accent : design.accent;
   const canCover = hasTemplateCover(project.template);
   const showCover = canCover && project.showCover !== false;
@@ -213,11 +215,11 @@ export default function PdfEditPreview({ project, expanded, onToggleExpanded, on
         aria-label={t('Cover page')}>
         <div className="live-cover-inner" dir="auto">
           {cover.logo && <img src={cover.logo} alt=""/>}
-          <CoverText as="span" className="live-cover-brand" value={cover.brand} placeholder={t('Organization')} onCommit={value => patchCover({ brand: value })}/>
-          <CoverText as="h2" value={cover.title || project.title} placeholder={t('Cover title')} onCommit={value => patchCover({ title: value })}/>
-          <CoverText as="p" value={cover.subtitle} placeholder={t('Report description')} onCommit={value => patchCover({ subtitle: value })}/>
-          <CoverText as="span" className="live-cover-site" dir="ltr" value={cover.website} placeholder={t('Website')} onCommit={value => patchCover({ website: value })}/>
-          <CoverText as="span" className="live-cover-date" value={coverDate(cover)} placeholder={t('Cover date')} onCommit={value => patchCover({ date: value })}/>
+          <CoverText as="span" className="live-cover-brand" value={cover.brand} placeholder={coverText('Organization')} onCommit={value => patchCover({ brand: value })}/>
+          <CoverText as="h2" value={cover.title || project.title} placeholder={coverText('Cover title')} onCommit={value => patchCover({ title: value })}/>
+          <CoverText as="p" value={cover.subtitle} placeholder={coverText('Report description')} onCommit={value => patchCover({ subtitle: value })}/>
+          <CoverText as="span" className="live-cover-site" dir="ltr" value={cover.website} placeholder={coverText('Website')} onCommit={value => patchCover({ website: value })}/>
+          <CoverText as="span" className="live-cover-date" value={coverDate(cover, coverLang)} placeholder={coverText('Cover date')} onCommit={value => patchCover({ date: value })}/>
         </div>
       </section>}
       <article ref={paper} className={'paper live-paper ' + (project.template === 'mhd' ? 'mhd-paper' : '')}

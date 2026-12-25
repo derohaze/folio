@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { invoke } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
-import { defaultReport, defaultCover, escapeHtml, projectKind, type DocumentProject } from './templates/report';
+import { defaultCover, escapeHtml, projectKind, type DocumentProject } from './templates/report';
 import { renderPdf } from './templates/renderPdf';
 import { TemplatePanel, TemplateStrip } from './templates/TemplatePanel';
 import { I18nProvider, useI18n } from './i18n';
@@ -13,8 +13,7 @@ import { WorkspaceFrame, type WorkspaceActions, type ItemAction } from './worksp
 import { WorkspaceBrowser, visibleWorkspace } from './workspace/WorkspaceBrowser';
 import { TemplateLibrary } from './templates/TemplateLibrary';
 import type { DraftInput } from './workspace/NewDocumentDialog';
-import { useWorkspace } from './workspace/store';
-import { referenceFolderId, workspaceExamples } from './workspace/examples';
+import { useWorkspace, workspaceDisplayName } from './workspace/store';
 import type { TemplateId } from './templates/report';
 import { hasTemplateCover } from './templates/templateCatalog';
 import { selectProjectTemplate } from './templates/templateSelection';
@@ -43,9 +42,6 @@ const ExcelEditor = lazy(() => import('./excel/ExcelEditor').then(m => ({default
 const WordPreviewPane = lazy(() => import('./word/WordPreviewPane').then(m => ({default: m.WordPreviewPane})));
 const ExcelPreviewPane = lazy(() => import('./excel/ExcelPreviewPane').then(m => ({default: m.ExcelPreviewPane})));
 const SettingsPage = lazy(() => import('./settings/SettingsPage'));
-function seeds(): DocumentProject[] {
-  return [{...defaultReport, updatedAt: Date.now()}];
-}
 type DialogState = { type: 'new-document'|'new-project'|'new-folder'|'rename-project'|'rename-folder'|'delete-project'|'delete-folder'|'help'|'template'|'new-workspace'|'rename-workspace'|'tags'; id?: string; parent?: string | null; item?: ItemRef; template?: TemplateId; importFile?: boolean };
 function App() {
   const { t, dir, language } = useI18n();
@@ -57,7 +53,7 @@ function App() {
   const projectsRef = useRef(projects), foldersRef = useRef(folders);
   const [selected, setSelected] = useState(''), [loaded, setLoaded] = useState(false);
   const [dialog, setDialog] = useState<DialogState | null>(null);
-  const [name, setName] = useState(''), [notice, setNotice] = useState('');
+  const [name, setName] = useState(''), [nameError, setNameError] = useState(''), [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false), [previewOpen, setPreviewOpen] = useState(false);
   const [previewData, setPreviewData] = useState<Uint8Array | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false), [previewError, setPreviewError] = useState('');
@@ -78,34 +74,19 @@ function App() {
     let live = true;
     (async () => {
       try {
-        const list = await loadProjects();
+        let next = await loadProjects();
         let dirs = await loadFolders();
-        let next = list || [];
-        if (!localStorage.getItem('folio-workspace-initialized')) {
-          if (!next.length) {
-            next = seeds(); for (const p of next) await persistProject(p);
-          } else if (!next.some(p => p.template === 'mhd') && !localStorage.getItem('folio-mhd-migration-v1')) {
-            const p = {...defaultReport, updatedAt: Date.now()}; next = [p, ...next]; await persistProject(p);
-          }
-          localStorage.setItem('folio-workspace-initialized', '1');
-        }
-        if (!localStorage.getItem('folio-reference-workspace-v2')) {
-          const examples = workspaceExamples();
-          const newFolders = examples.folders.filter(f => !dirs.some(existing => existing.id === f.id));
-          const newProjects = examples.projects.filter(p => !next.some(existing => existing.id === p.id));
-          for (const f of newFolders) await persistFolder(f);
-          for (const p of newProjects) await persistProject(p);
-          dirs = [...dirs, ...newFolders]; next = [...next, ...newProjects];
-          if (dirs.some(f => f.id === referenceFolderId && !f.trashedAt)) {
-            const workspace = useWorkspace.getState();
-            workspace.setWorkspace('local'); workspace.setView('grid'); workspace.setSidebarTab('folders');
-            workspace.expand([referenceFolderId, 'ply-onboarding']); workspace.goFolder(referenceFolderId);
-          }
-          localStorage.setItem('folio-reference-workspace-v2', '1');
-        }
+        // Remove the bundled demo records that older builds saved into the workspace.
+        const isDemoProject = (p: DocumentProject) => p.id.startsWith('ply-reference-document-') ||
+          ((p.id === 'mhd-default' || p.id === 'sample-1') && p.template === 'mhd' && p.title === 'تقرير الأداء والتطوير الرقمي');
+        const isDemoFolder = (f: FolderItem) => f.id.startsWith('ply-');
+        const demoProjects = next.filter(isDemoProject), demoFolders = dirs.filter(isDemoFolder);
+        for (const p of demoProjects) await removeProject(p.id);
+        for (const f of demoFolders) await deleteFolderRemote(f.id);
+        next = next.filter(p => !isDemoProject(p));
+        dirs = dirs.filter(f => !isDemoFolder(f));
+        localStorage.removeItem('folio-reference-workspace-v2');
         if (!live) return;
-        const original = (p: DocumentProject) => p.template === 'mhd' && (p.id === 'mhd-default' || p.id === 'sample-1');
-        next = [...next].sort((a,b) => Number(original(b)) - Number(original(a)));
         replaceProjects(next); replaceFolders(dirs); setSelected(next[0]?.id || '');
       } catch (e) { if (live) fail(e); } finally { if (live) setLoaded(true); }
     })();
@@ -167,9 +148,10 @@ function App() {
   function openDialog(value: DialogState) {
     setName(value.type === 'rename-project' ? projectsRef.current.find(p => p.id === value.id)?.title || '' :
       value.type === 'rename-folder' ? foldersRef.current.find(f => f.id === value.id)?.name || '' :
-      value.type === 'rename-workspace' ? useWorkspace.getState().workspaces.find(w => w.id === workspaceId)?.name || '' :
+      value.type === 'rename-workspace' ? (() => { const w = useWorkspace.getState().workspaces.find(w => w.id === workspaceId); return w ? workspaceDisplayName(w, t) : ''; })() :
       value.type === 'tags' ? ((value.item?.type === 'project' ? projectsRef.current.find(p => p.id === value.item?.id)?.tags :
         foldersRef.current.find(f => f.id === value.item?.id)?.tags) || []).join(', ') : '');
+    setNameError('');
     setDialog(value);
   }
   async function submitName() {
@@ -265,8 +247,8 @@ function App() {
     if (kind === 'pdf') { openDialog({type:'new-document', template: id as TemplateId}); return; }
     try {
       const p: DocumentProject = kind === 'word'
-        ? {id: crypto.randomUUID(), title: t(wordTemplate(id).label), content: '', kind: 'word', word: wordFromTemplate(id), updatedAt: Date.now(), workspaceId, folderId: null}
-        : {id: crypto.randomUUID(), title: t(excelTemplate(id).label), content: '', kind: 'excel', excel: excelFromTemplate(id), updatedAt: Date.now(), workspaceId, folderId: null};
+        ? {id: crypto.randomUUID(), title: t(wordTemplate(id).label), content: '', kind: 'word', word: wordFromTemplate(id, language), updatedAt: Date.now(), workspaceId, folderId: null}
+        : {id: crypto.randomUUID(), title: t(excelTemplate(id).label), content: '', kind: 'excel', excel: excelFromTemplate(id, language), updatedAt: Date.now(), workspaceId, folderId: null};
       await persistProject(p); replaceProjects([p, ...projectsRef.current]); openDocument(p.id);
     } catch (e) { fail(e); }
   }
@@ -365,7 +347,10 @@ function App() {
   return <WorkspaceFrame projects={visible.projects} folders={visible.folders} actions={actions}>
     <div className="workspace-scene">
     {section === 'settings' ? <Suspense fallback={null}><SettingsPage onBack={() => useWorkspace.getState().setSection('home')}/></Suspense> :
-      section === 'templates' ? <TemplateLibrary onUse={(kind, id) => { void createFromTemplate(kind, id); }}/> :
+      section === 'templates' ? <div className="browser-workspace">
+        <header className="browser-toolbar"><div className="browser-breadcrumb"><strong>{t('Templates')}</strong></div></header>
+        <TemplateLibrary onUse={(kind, id) => { void createFromTemplate(kind, id); }}/>
+      </div> :
       section !== 'editor' ? <WorkspaceBrowser projects={visible.projects} folders={visible.folders}
         trashProjects={visible.trashProjects} trashFolders={visible.trashFolders} allFolders={visible.allFolders} actions={actions}/> :
     <main className="main">
@@ -443,10 +428,11 @@ function App() {
       <div className="dialog-actions"><button className="secondary" onClick={() => setDialog(null)}>{t('Close')}</button></div>
     </Modal>}
     {nameDialog && dialog && <Modal title={t(dialogTitles[dialog.type])} onClose={() => setDialog(null)}>
-      <form onSubmit={e => { e.preventDefault(); void submitName(); }}>
+      <form noValidate onSubmit={e => { e.preventDefault(); if (!name.trim()) { setNameError(t('Please enter a name.')); return; } void submitName(); }}>
         <label className="field-label">{t(dialog.type.includes('folder') ? 'Folder name' : dialog.type.includes('workspace') ? 'Workspace name' : dialog.type === 'rename-project' ? 'Document name' : 'Project name')}
-          <input autoFocus value={name} onChange={e => setName(e.target.value)} dir="auto" required/></label>
-        <div className="dialog-actions"><button className="primary" type="submit" disabled={!name.trim()}>{t('Save')}</button>
+          <input autoFocus value={name} onChange={e => { setName(e.target.value); if (nameError) setNameError(''); }} dir="auto" aria-invalid={!!nameError || undefined}/></label>
+        {nameError && <p className="field-error" role="alert">{nameError}</p>}
+        <div className="dialog-actions"><button className="primary" type="submit">{t('Save')}</button>
           <button className="secondary" type="button" onClick={() => setDialog(null)}>{t('Cancel')}</button></div>
       </form>
     </Modal>}

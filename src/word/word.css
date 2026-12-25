@@ -176,18 +176,18 @@
 .word-layout { display: flex; flex: 1; min-height: 0; min-width: 0; }
 .word-palette { flex: 0 0 170px; width: 170px; overflow: auto; padding: 12px 10px; background: #202023; border-inline-end: 1px solid #36363b; }
 .word-palette-title { display: flex; align-items: center; gap: 7px; color: #dedee3; font-size: 12px; }
-.word-palette-title svg { color: #a88bf2; }
+.word-palette-title svg { color: #d4d4d8; }
 .word-palette p { margin: 7px 0 11px; color: #92929b; font-size: 10px; line-height: 1.55; }
 .word-tiles { display: flex; flex-direction: column; gap: 5px; }
 .word-tile { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 7px 8px; border: 1px solid #38383e; border-radius: 7px; background: #28282c; color: #c8c8d0; font-size: 11px; text-align: start; }
-.word-tile:hover, .word-tile:focus-visible { border-color: #76619f; background: #302a3c; color: #f2ebff; }
-.word-tile svg { flex: none; color: #b39af2; }
+.word-tile:hover, .word-tile:focus-visible { border-color: #55555c; background: #2a2a2f; color: #f4f4f5; }
+.word-tile svg { flex: none; color: #d4d4d8; }
 .word-blocks { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 34px; background: #17171a; }
 .wb-card { flex: none; border: 1px solid #33333a; border-radius: 9px; background: #1f1f23; overflow: hidden; transition: border-color 140ms var(--ease, ease), box-shadow 140ms var(--ease, ease); }
-.wb-card.selected { border-color: #7c5cbf; box-shadow: 0 0 0 1px #7c5cbf55; }
+.wb-card.selected { border-color: #8a8a94; box-shadow: 0 0 0 1px #8a8a9455; }
 .wb-head { display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 10px; background: #242429; border-bottom: 1px solid #303036; }
 .wb-type { display: flex; align-items: center; gap: 7px; min-width: 0; color: #d6d6dd; font-size: 11.5px; font-weight: 600; }
-.wb-type svg { flex: none; color: #b39af2; }
+.wb-type svg { flex: none; color: #d4d4d8; }
 .wb-actions { display: flex; gap: 2px; margin-inline-start: auto; }
 .wb-actions button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; color: #9d9daa; }
 .wb-actions button:hover:not(:disabled) { background: #34343c; color: #fff; }
@@ -195,21 +195,21 @@
 .wb-actions button.wb-danger:hover { color: #ffb4b4; background: #3a2828; }
 .wb-body { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 12px; }
 .wb-input, .wb-textarea { width: 100%; padding: 7px 9px; border: 1px solid #3a3a43; border-radius: 6px; background: #17171b; color: #ededf1; font-size: 12.5px; line-height: 1.7; }
-.wb-input:focus, .wb-textarea:focus { outline: none; border-color: #8c6fd6; box-shadow: 0 0 0 2px #a77aff22; }
+.wb-input:focus, .wb-textarea:focus { outline: none; border-color: #a1a1aa; box-shadow: 0 0 0 2px #ffffff1c; }
 .wb-input::placeholder, .wb-textarea::placeholder { color: #6f6f7b; }
 .wb-textarea { resize: vertical; overflow: hidden; }
 .wb-title-input { font-size: 15.5px; font-weight: 650; }
 .wb-h1-input { font-size: 14px; font-weight: 650; }
 .wb-list-row { display: flex; align-items: center; gap: 6px; }
-.wb-list-mark { flex: none; width: 18px; text-align: center; color: #a78bfa; font-size: 12px; font-weight: 700; }
+.wb-list-mark { flex: none; width: 18px; text-align: center; color: #d4d4d8; font-size: 12px; font-weight: 700; }
 .wb-remove { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid #36363e; border-radius: 5px; background: #26262c; color: #a1a1ad; }
 .wb-remove:hover { border-color: #6b3b3b; color: #ffb4b4; }
 .wb-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px dashed #484852; border-radius: 6px; background: transparent; color: #b0b0bd; font-size: 11px; }
-.wb-add:hover { border-color: #8167b5; color: #e6dcff; }
+.wb-add:hover { border-color: #6b6b73; color: #f4f4f5; }
 .wb-table-scroll { overflow-x: auto; }
 .wb-table-grid { display: grid; gap: 4px; min-width: min-content; }
 .wb-table-grid .wb-input { min-width: 78px; padding: 5px 7px; font-size: 11.5px; }
-.wb-table-grid .wb-th { background: #2a2440; border-color: #4a3f66; color: #f0eaff; font-weight: 600; }
+.wb-table-grid .wb-th { background: #2a2a2f; border-color: #4a4a52; color: #f4f4f5; font-weight: 600; }
 .wb-row-remove { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; color: #8f8f9c; }
 .wb-row-remove:hover { background: #3a2828; color: #ffb4b4; }
 .wb-pair-row { display: grid; grid-template-columns: minmax(90px, .9fr) minmax(120px, 1.3fr) 26px; gap: 6px; align-items: center; }

@@ -1,0 +1,23 @@
+<!--
+SignPath artifact configuration for the Folio Windows x64 NSIS installer.
+
+Reference copy: SignPath reads the artifact configuration stored in the SignPath
+project (slug: folio-installer). Paste this XML there and keep both copies in sync.
+
+The GitHub artifact uploaded to SignPath is a ZIP archive that contains one file,
+Folio-windows-x64-setup.exe. SignPath signs that PE file with Authenticode and
+SHA-256 + RFC 3161 timestamping, and rejects the request if the product name or
+product version metadata in the installer does not match.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Folio-windows-x64-setup.exe"
+             product-name="Folio"
+             product-version="${version}">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

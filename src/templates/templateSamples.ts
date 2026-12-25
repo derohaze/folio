@@ -1,4 +1,5 @@
 import { defaultCover, type DocumentProject, type TemplateId } from './report';
+import { packIdentity, packPdfContent } from './packTemplates';
 
 // Fictional content used only in the bundled template previews.
 const content = `<h1>تقرير الأداء الشهري</h1>
@@ -47,7 +48,18 @@ const sampleCovers: Partial<Record<TemplateId, { title: string; brand: string; w
   swiss: { title: 'تقرير الحقائق السنوي', brand: 'مؤسسة المدار', website: 'madar.example', subtitle: 'ملخص الأداء والموارد — 2026' },
 };
 
-export function templateSample(id: TemplateId): DocumentProject {
+export function templateSample(id: TemplateId, language: string = 'ar'): DocumentProject {
+  const pack = packIdentity(id);
+  if (pack) {
+    const ar = language === 'ar';
+    const title = ar ? pack.titleAr : pack.titleEn;
+    return {
+      id: 'sample-' + id, title, updatedAt: 0, template: id,
+      content: packPdfContent(pack, language),
+      cover: { title, brand: ar ? 'شركة الأفق للتقنية' : 'Ofoq Tech', website: 'example.com',
+        subtitle: ar ? 'نموذج جاهز للتعديل بالكامل' : 'Fully editable sample template', logo: null },
+    };
+  }
   return {
     id: 'sample-' + id, title: 'تقرير الأداء الشهري', updatedAt: 0, template: id,
     content: content + (id === 'plain' ? plainContinuation : ''),

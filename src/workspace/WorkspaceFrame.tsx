@@ -2,17 +2,18 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Context from '@radix-ui/react-context-menu';
 import { Home, LayoutTemplate, Star, Clock3, Trash2, Settings, CircleHelp, ChevronDown, ChevronRight,
-  Folder, FolderOpen, Plus, Search, X, FileText, FolderPlus, FilePlus2,
+  Folder, FolderOpen, Plus, Search, X, FileText, FileType, FileSpreadsheet, FolderPlus, FilePlus2,
   BriefcaseBusiness, Upload, Pencil, Copy, FolderInput, Tags, Minus, Square, Maximize2 } from 'lucide-react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { isTauri } from '@tauri-apps/api/core';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { SidebarLeftIcon } from '@hugeicons/core-free-icons';
-import { useWorkspace, type Section } from './store';
+import { useWorkspace, workspaceDisplayName, type Section } from './store';
+import { AppContextMenu } from './AppContextMenu';
 import { useI18n } from '../i18n';
 import { canMoveFolder, type FolderItem, type ItemRef } from '../ui/WorkspaceSidebar';
-import type { DocumentProject } from '../templates/report';
+import { projectKind, type DocumentProject } from '../templates/report';
 import folioIcon from '../assets/folio-icon.png';
 import { brand } from '../brand';
 
@@ -61,6 +62,10 @@ export function ItemContext({item, favorite, trashed, folders, actions, children
         <Context.Item className="context-item" onSelect={() => action('restore')}><FolderInput/> {t('Restore')}</Context.Item>
         <Context.Item className="context-item danger" onSelect={() => action('delete')}><Trash2/> {t('Delete permanently')}</Context.Item>
       </> : <>
+        {item.type === 'project' && <>
+          <Context.Item className="context-item" onSelect={() => actions.open(item.id)}><FileText/> {t('Open')}</Context.Item>
+          <Context.Separator className="context-separator"/>
+        </>}
         <Context.Item className="context-item" onSelect={() => action('rename')}><Pencil/> {t('Rename')}</Context.Item>
         <Context.Item className="context-item" onSelect={() => action('duplicate')}><Copy/> {t('Duplicate')}</Context.Item>
         <Context.Item className="context-item" onSelect={() => action('favorite')}><Star/> {t(favorite ? 'Remove from favorites' : 'Add to favorites')}</Context.Item>
@@ -179,6 +184,7 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
   }
   return <MotionConfig reducedMotion="user"><div className={'desktop-app' + (s.section === 'settings' ? ' is-settings' : '')}>
     <TitleBar/>
+    <AppContextMenu actions={actions}/>
     <div className="desktop-body">
       <nav className="nav-rail" aria-label={t('Navigation')}>
         <div className="rail-top">{s.sidebarCollapsed && sidebarToggle}{navItems.map(({section, label, Icon}, i) => <React.Fragment key={section}>
@@ -201,7 +207,7 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
           <div className="workspace-header">
             <Menu.Root><Menu.Trigger className="workspace-name"><span>{t('Workspace')}</span><ChevronDown size={15}/></Menu.Trigger>
               <Menu.Portal><Menu.Content className="context-menu" sideOffset={5} align="start">
-                {s.workspaces.map(w => <Menu.Item className="context-item" key={w.id} onSelect={() => s.setWorkspace(w.id)}><Folder size={16}/> {w.name}</Menu.Item>)}
+                {s.workspaces.map(w => <Menu.Item className="context-item" key={w.id} onSelect={() => s.setWorkspace(w.id)}><Folder size={16}/> {workspaceDisplayName(w, t)}</Menu.Item>)}
                 <Menu.Separator className="context-separator"/>
                 <Menu.Item className="context-item" onSelect={() => actions.create('workspace')}><Plus size={16}/> {t('New workspace')}</Menu.Item>
                 <Menu.Item className="context-item" onSelect={() => actions.create('rename-workspace')}><Pencil size={16}/> {t('Rename workspace')}</Menu.Item>
@@ -234,7 +240,7 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
                 className={'workspace-tree-row root-row ' + (!location && s.section === 'home' ? 'selected' : '')}
                 onClick={() => s.goFolder(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); s.goFolder(null); } }}
                 onDragOver={allowDrop} onDrop={e => acceptDrop(e, null, actions)}>
-                <FolderOpen size={18}/><span dir="auto">{workspace.name}</span><b>{counts.get(null) || 0}</b>
+                <BriefcaseBusiness size={14}/><span dir="auto">{workspaceDisplayName(workspace, t)}</span><b>{counts.get(null) || 0}</b>
               </div>}
               <AnimatePresence initial={false}>
               {rows.map(({folder: f, depth}, index) => {
@@ -242,7 +248,7 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
                 const isOpen = s.expanded.includes(f.id);
                 return <ItemContext key={f.id} item={{type:'folder', id:f.id}} favorite={f.favorite} folders={folders} actions={actions}>
                   <motion.div role="treeitem" data-tree-index={index} tabIndex={index === 0 ? 0 : -1} aria-level={depth + 1} aria-selected={location === f.id && s.section === 'home'}
-                    initial={{height:0, opacity:0}} animate={{height:31, opacity:1}} exit={{height:0, opacity:0}}
+                    initial={{height:0, opacity:0}} animate={{height:28, opacity:1}} exit={{height:0, opacity:0}}
                     transition={{duration:.22, ease:[.4, 0, .2, 1], delay:Math.min(index * .026, .2)}}
                     aria-expanded={hasChildren ? isOpen : undefined}
                     className={'workspace-tree-row ' + (location === f.id && s.section === 'home' ? 'selected' : '')}
@@ -250,12 +256,12 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
                     draggable onDragStartCapture={e => dragItem(e, {type:'folder', id:f.id})} onDragOver={allowDrop}
                     onDrop={e => acceptDrop(e, f.id, actions)} onClick={() => s.goFolder(f.id)}
                     onDoubleClick={() => s.toggleExpanded(f.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); s.goFolder(f.id); } else treeKey(e, index); }}>
-                    {depth > 0 && <span className="tree-guides" aria-hidden="true"/>}
                     <button className={'tree-chevron ' + (!hasChildren ? 'empty-chevron' : '')} tabIndex={-1}
                       aria-label={t(isOpen ? 'Collapse folder' : 'Expand folder')} onClick={e => { e.stopPropagation(); s.toggleExpanded(f.id); }}>
-                      {isOpen ? <ChevronDown size={11}/> : <ChevronRight size={11}/>}
+                      {isOpen ? <ChevronDown size={10}/> : <ChevronRight size={10}/>}
                     </button>
-                    {isOpen ? <FolderOpen size={15}/> : <Folder size={15}/>}<span dir="auto">{f.name}</span><b>{counts.get(f.id) || 0}</b>
+                    {f.kind === 'project' ? <BriefcaseBusiness size={14}/> : isOpen ? <FolderOpen size={14}/> : <Folder size={14}/>}
+                    <span dir="auto">{f.name}</span><b>{counts.get(f.id) || 0}</b>
                   </motion.div>
                 </ItemContext>;
               })}
@@ -272,7 +278,7 @@ export function WorkspaceFrame({projects, folders, actions, children}: {
           }}
           onPointerMove={e => {
             const drag = sidebarDrag.current; if (!drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-            drag.width = Math.max(180, Math.min(360, drag.width + e.clientX - drag.x)); drag.x = e.clientX;
+            drag.width = Math.max(170, Math.min(340, drag.width + e.clientX - drag.x)); drag.x = e.clientX;
             e.currentTarget.parentElement?.style.setProperty('--sidebar-width', drag.width + 'px');
           }}
           onPointerUp={e => {

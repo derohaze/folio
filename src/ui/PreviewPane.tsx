@@ -3,6 +3,7 @@ import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-d
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { Expand, Panel, Left, Right, Refresh, X, ZoomIn, ZoomOut } from './icons';
 import { useI18n } from '../i18n';
+import { SelectField } from './SelectField';
 import { templateCatalog, templateDesign, type TemplateId } from '../templates/templateCatalog';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -271,12 +272,12 @@ export function PreviewPane({ data, loading, error, active, expanded, hasCover, 
       <button className="icon-btn" title={t('Refresh preview')} aria-label={t('Refresh preview')} onClick={onRefresh}><Refresh/></button>
       <button className="icon-btn" title={t('Close preview')} aria-label={t('Close preview')} onClick={onClose}><X/></button>
     </div></div>}
-    {onTemplateChange && <label className="preview-template" dir={dir}>
+    {onTemplateChange && <div className="preview-template" dir={dir}>
       <span>{t('Template')}</span>
-      <select value={templateDesign(template).id} onChange={e => onTemplateChange(e.target.value as TemplateId)}>
-        {templateCatalog.map(({id, label}) => <option key={id} value={id}>{t(label)}</option>)}
-      </select>
-    </label>}
+      <SelectField compact value={templateDesign(template).id} ariaLabel={t('Template')}
+        options={templateCatalog.map(({id, label}) => ({value: id, label: t(label)}))}
+        onChange={value => onTemplateChange(value as TemplateId)}/>
+    </div>}
     <div className="preview-tools" dir="ltr">
       <button className="icon-btn" aria-label={t('Previous page')} disabled={!doc || page <= 1} onClick={() => go(page - 1)}><Left/></button>
       <span className="page-number" aria-live="off">{page} / {doc?.numPages || '–'}</span>

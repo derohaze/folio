@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ArrowLeft, ArrowRight, ChevronRight, ChevronDown,
-  Plus, FileText, Star, Folder, FolderOpen, Search, Trash2, Clock3, LayoutTemplate, MoreHorizontal,
-  Pencil, Copy, Tags, FolderInput, Table } from 'lucide-react';
-import { useWorkspace } from './store';
+  Plus, FileText, FileType, FileSpreadsheet, BriefcaseBusiness, Star, Folder, FolderOpen, Search, Trash2, Clock3, LayoutTemplate, MoreHorizontal,
+  Pencil, Copy, Tags, FolderInput } from 'lucide-react';
+import { useWorkspace, workspaceDisplayName } from './store';
 import { useI18n } from '../i18n';
 import { FolderArtwork } from './FolderArtwork';
 import { ItemContext, dragItem, allowDrop, acceptDrop, type WorkspaceActions } from './WorkspaceFrame';
@@ -42,7 +42,7 @@ export function WorkspaceBrowser({projects, folders, trashProjects, trashFolders
   const rawLocation = s.locations[s.workspaceId] || null;
   const location = rawLocation && map.has(rawLocation) ? rawLocation : null;
   const path = useMemo(() => ancestors(location, map), [location, map]);
-  const workspace = s.workspaces.find(w => w.id === s.workspaceId)?.name || 'My Workspace';
+  const workspace = workspaceDisplayName(s.workspaces.find(w => w.id === s.workspaceId) || {id: s.workspaceId}, t);
   const entries = useMemo(() => {
     let fs = folders, ps = projects;
     const term = s.search.trim().toLocaleLowerCase();
@@ -129,7 +129,7 @@ export function WorkspaceBrowser({projects, folders, trashProjects, trashFolders
             <ItemContext key={f.id} item={{type:'folder', id:f.id}} favorite={f.favorite} trashed={!!f.trashedAt} folders={allFolders} actions={actions}>
               <button className={'folder-list-row '+(selection.includes('f:'+f.id) ? 'selected' : '')}
                 onClick={e => { if (!f.trashedAt && !e.ctrlKey && !e.metaKey && !e.shiftKey) openFolder(f.id); else select('f:'+f.id,e); }}>
-                <Folder size={19}/> <span>{f.name}</span><small>{count(f.id)} {t('Files')}</small>
+                {f.kind === 'project' ? <BriefcaseBusiness size={17}/> : <Folder size={17}/>} <span>{f.name}</span><small>{count(f.id)} {t('Files')}</small>
               </button>
             </ItemContext>)}</div>}
         </section>}
@@ -186,7 +186,7 @@ function FileTable({projects, folders, actions, selection, select, open, scrollR
         onClick={e => select('p:'+p.id,e)} onDoubleClick={() => !trashed && open(p.id)}
         onKeyDown={e => { if (e.target === e.currentTarget && e.key === 'Enter' && !trashed) open(p.id); }}
         draggable={!trashed} onDragStart={e => dragItem(e, {type:'project', id:p.id})}>
-        <span className="file-name" role="cell">{projectKind(p) === 'excel' ? <Table size={19}/> : <FileText size={19}/>}<span dir="auto">{p.title}</span>{p.favorite && <Star className="favorite-star" size={14}/>}</span>
+        <span className="file-name" role="cell">{projectKind(p) === 'excel' ? <FileSpreadsheet size={17}/> : projectKind(p) === 'word' ? <FileType size={17}/> : <FileText size={17}/>}<span dir="auto">{p.title}</span>{p.favorite && <Star className="favorite-star" size={14}/>}</span>
         <span role="cell">{t(projectKind(p) === 'word' ? 'Word' : projectKind(p) === 'excel' ? 'Excel' : 'PDF')}</span><span role="cell">{new Date(p.updatedAt).toLocaleDateString(language, {month:'short', day:'numeric', year:'numeric'})}</span>
         <span role="cell">{formatSize(projectBytes(p), language)}</span><span role="cell"><span className="status-pill">{t('Draft')}</span></span>
         <span role="cell" className="file-menu-cell" onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()}>

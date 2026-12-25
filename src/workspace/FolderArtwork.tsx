@@ -25,7 +25,7 @@ export function FolderArtwork({count, project = false}: {count: number; project?
           <rect x={x+1} y={y+2} width="59" height="73" rx="6" fill="#111" opacity=".35"/>
           <rect x={x} y={y} width="59" height="73" rx="6" fill={'url(#'+id+'paper)'} stroke="#e2e2e2"/>
           <path d={'M'+(x+9)+' '+(y+12)+' h19 m-19 6 h29 m-29 5 h25 m-25 5 h28'} stroke="#9ca2aa" strokeWidth="1.5" opacity=".8"/>
-          <rect x={x+9} y={y+35} width="22" height="9" rx="2" fill={i%2 ? '#a99bca' : '#9ab4b0'}/>
+          <rect x={x+9} y={y+35} width="22" height="9" rx="2" fill={i%2 ? '#a1a1aa' : '#8e8e96'}/>
         </g>
       </g>;
     })}
@@ -36,7 +36,7 @@ export function FolderArtwork({count, project = false}: {count: number; project?
       {count > 0 && <g transform="translate(26 100)">
         <circle cx="8" cy="8" r="9" fill="#e4e4e4" stroke="#252525" strokeWidth="2"/>
         <path d="M5 3.5h5l2 2v7H5z M10 3.5v2.5h2" stroke="#555" fill="none" strokeWidth="1.1"/>
-        {count > 1 && <g transform="translate(13 0)"><circle cx="8" cy="8" r="9" fill="#8064bd" stroke="#252525" strokeWidth="2"/>
+        {count > 1 && <g transform="translate(13 0)"><circle cx="8" cy="8" r="9" fill="#52525b" stroke="#252525" strokeWidth="2"/>
           <path d="M5.5 5.5h5v6h-5z M4 4h5" stroke="#fff" fill="none" strokeWidth="1.2" strokeLinejoin="round"/></g>}
       </g>}
       {project && <path d="M155 108h15" stroke="#777" strokeOpacity=".6" strokeWidth="2" strokeLinecap="round"/>}

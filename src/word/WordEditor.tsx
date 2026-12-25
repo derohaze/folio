@@ -6,6 +6,7 @@ import {
 import { readImageFile } from '../editor/imageTools';
 import { Modal } from '../ui/Modal';
 import { Switch } from '../ui/Switch';
+import { SelectField } from '../ui/SelectField';
 import { useI18n } from '../i18n';
 import { blankWordDocument, resolveWordTheme, wordDesigns, wordTemplate } from './wordTemplates';
 import {
@@ -68,53 +69,47 @@ function DesignPanel({ doc, onChange, onClose }: { doc: WordDocument; onChange: 
   const theme = resolveWordTheme(doc);
   const set = (patch: Partial<WordDocument>) => onChange({ ...doc, ...patch });
   const setCover = (key: 'title' | 'subtitle' | 'author' | 'date', value: string) => onChange({ ...doc, cover: { ...doc.cover, [key]: value } });
+  const designOptions = wordDesigns.map(design => ({value: design.id, label: t(design.label) + ' — ' + t(design.description)}));
+  const fontOptions = [{value: 'default', label: t('Template default')}, {value: 'sans', label: t('Sans serif')}, {value: 'serif', label: t('Serif')}];
+  const coverOptions = (['wave', 'blocks', 'frame', 'band', 'sidebar', 'minimal', 'editorial', 'poster', 'swiss', 'obsidian'] as WordCoverStyle[]).map(style => ({value: style, label: t(coverStyleLabels[style])}));
+  const headingOptions = (['band', 'rule', 'marker', 'number', 'block'] as WordHeadingStyle[]).map(style => ({value: style, label: t(headingStyleLabels[style])}));
+  const tableOptions = (['solid', 'soft', 'minimal', 'boxed'] as WordTableStyle[]).map(style => ({value: style, label: t(tableStyleLabels[style])}));
+  const cardOptions = (['tint', 'solid', 'outline', 'dark'] as WordCardStyle[]).map(style => ({value: style, label: t(cardStyleLabels[style])}));
   return <Modal title={t('Design settings')} onClose={onClose} className="template-dialog word-design-dialog">
     <p className="dialog-caption">{t('Choose a page design, colors and cover details.')}</p>
-    <label className="field-label">{t('Page design')}
-      <select value={theme.design.id} onChange={e => {
-        const next = wordTemplate(e.target.value);
+    <div className="field-label">{t('Page design')}
+      <SelectField value={theme.design.id} options={designOptions} ariaLabel={t('Page design')} onChange={value => {
+        const next = wordTemplate(value);
         const keepsCustomAccent = !!doc.accent && doc.accent.toLowerCase() !== theme.design.accent.toLowerCase();
         const keepsCustomFont = !!doc.font && doc.font !== theme.design.font;
         set({
           themeId: next.id, accent: keepsCustomAccent ? doc.accent : undefined, font: keepsCustomFont ? doc.font : undefined,
           coverStyle: undefined, headingStyle: undefined, tableStyle: undefined, cardStyle: undefined,
         });
-      }}>
-        {wordDesigns.map(design => <option key={design.id} value={design.id}>{t(design.label)} — {t(design.description)}</option>)}
-      </select>
-    </label>
+      }}/>
+    </div>
     <div className="xl-design-grid" style={{ marginTop: 10 }}>
       <label>{t('Accent color')}<input type="color" value={theme.accent} onChange={e => set({ accent: e.target.value })}/></label>
-      <label>{t('Typography')}
-        <select value={doc.font || 'default'} onChange={e => set({ font: e.target.value === 'default' ? undefined : e.target.value as WordFont })}>
-          <option value="default">{t('Template default')}</option>
-          <option value="sans">{t('Sans serif')}</option><option value="serif">{t('Serif')}</option>
-        </select>
-      </label>
-      <label>{t('Cover style')}
-        <select value={theme.coverStyle} onChange={e => set({ coverStyle: e.target.value as WordCoverStyle })}>
-          {(['wave', 'blocks', 'frame', 'band', 'sidebar', 'minimal', 'editorial', 'poster', 'swiss', 'obsidian'] as WordCoverStyle[]).map(style =>
-            <option key={style} value={style}>{t(coverStyleLabels[style])}</option>)}
-        </select>
-      </label>
-      <label>{t('Section style')}
-        <select value={theme.headingStyle} onChange={e => set({ headingStyle: e.target.value as WordHeadingStyle })}>
-          {(['band', 'rule', 'marker', 'number', 'block'] as WordHeadingStyle[]).map(style =>
-            <option key={style} value={style}>{t(headingStyleLabels[style])}</option>)}
-        </select>
-      </label>
-      <label>{t('Table style')}
-        <select value={theme.tableStyle} onChange={e => set({ tableStyle: e.target.value as WordTableStyle })}>
-          {(['solid', 'soft', 'minimal', 'boxed'] as WordTableStyle[]).map(style =>
-            <option key={style} value={style}>{t(tableStyleLabels[style])}</option>)}
-        </select>
-      </label>
-      <label>{t('Cards style')}
-        <select value={theme.cardStyle} onChange={e => set({ cardStyle: e.target.value as WordCardStyle })}>
-          {(['tint', 'solid', 'outline', 'dark'] as WordCardStyle[]).map(style =>
-            <option key={style} value={style}>{t(cardStyleLabels[style])}</option>)}
-        </select>
-      </label>
+      <div className="select-field">{t('Typography')}
+        <SelectField compact value={doc.font || 'default'} options={fontOptions} ariaLabel={t('Typography')}
+          onChange={value => set({ font: value === 'default' ? undefined : value as WordFont })}/>
+      </div>
+      <div className="select-field">{t('Cover style')}
+        <SelectField compact value={theme.coverStyle} options={coverOptions} ariaLabel={t('Cover style')}
+          onChange={value => set({ coverStyle: value as WordCoverStyle })}/>
+      </div>
+      <div className="select-field">{t('Section style')}
+        <SelectField compact value={theme.headingStyle} options={headingOptions} ariaLabel={t('Section style')}
+          onChange={value => set({ headingStyle: value as WordHeadingStyle })}/>
+      </div>
+      <div className="select-field">{t('Table style')}
+        <SelectField compact value={theme.tableStyle} options={tableOptions} ariaLabel={t('Table style')}
+          onChange={value => set({ tableStyle: value as WordTableStyle })}/>
+      </div>
+      <div className="select-field">{t('Cards style')}
+        <SelectField compact value={theme.cardStyle} options={cardOptions} ariaLabel={t('Cards style')}
+          onChange={value => set({ cardStyle: value as WordCardStyle })}/>
+      </div>
     </div>
     <div className="check-label"><span>{t('Show cover page')}</span><Switch checked={doc.showCover} onChange={showCover => set({ showCover })} label={t('Show cover page')}/></div>
     {doc.showCover && <div className="cover-fields" style={{ marginTop: 10 }}>

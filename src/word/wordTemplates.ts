@@ -1,4 +1,5 @@
 import { cloneWordBlocks, validHex, type WordBlock, type WordDesign, type WordDocument, type WordFont, type WordHeadingLevel, type WordTemplate } from './wordTypes';
+import { packIdentity, packWordDocument, packWordTemplates } from '../templates/packTemplates';
 
 // Original, locally drawn template designs. Sample text is fictional.
 let seq = 0;
@@ -15,7 +16,7 @@ const callout = (heading: string, text: string): WordBlock => ({ id: nid(), type
 const sign = (...items: [string, string][]): WordBlock => ({ id: nid(), type: 'signature', items: items.map(([name, role]) => ({ name, role })) });
 const pageBreak = (): WordBlock => ({ id: nid(), type: 'page-break' });
 
-export const wordTemplates: WordTemplate[] = [
+const originalWordTemplates: WordTemplate[] = [
   {
     id: 'report', label: 'Modern Report', description: 'Monthly report with a cover, clear sections and KPIs',
     accent: '#0f766e', secondary: '#5eead4', ink: '#12312d', font: 'sans',
@@ -288,6 +289,8 @@ export const wordTemplates: WordTemplate[] = [
   },
 ];
 
+export const wordTemplates: WordTemplate[] = [...originalWordTemplates, ...packWordTemplates()];
+
 export function wordTemplate(id?: string): WordTemplate {
   return wordTemplates.find(item => item.id === id) || wordTemplates[0];
 }
@@ -305,8 +308,10 @@ export function resolveWordTheme(doc: Pick<WordDocument, 'themeId' | 'accent' | 
   };
 }
 
-export function wordFromTemplate(id: string): WordDocument {
+export function wordFromTemplate(id: string, language: string = 'ar'): WordDocument {
   const tpl = wordTemplate(id);
+  const pack = packIdentity(id);
+  if (pack) return packWordDocument(pack, language);
   return {
     themeId: tpl.id,
     blocks: cloneWordBlocks(tpl.blocks),

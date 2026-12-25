@@ -17,7 +17,18 @@
 
 Get **Folio-windows-x64-setup.exe** from the [latest release](https://github.com/derohaze/folio/releases/latest). The release also includes a SHA-256 checksum.
 
-The lightweight installer downloads the Typst PDF compiler from its official release on first PDF use and verifies its checksum. This requires an internet connection once. Documents and other workspace data stay on the device. The installer is currently unsigned, so Windows may display a SmartScreen warning.
+The lightweight installer downloads the Typst PDF compiler from its official release on first PDF use and verifies its checksum. This requires an internet connection once. Documents and other workspace data stay on the device, encrypted at rest in the desktop app.
+
+Release signing is configured for SignPath Foundation and is pending approval; until a signed release is published, Windows may display a SmartScreen warning. Check the release page for the signature status before publishing.
+
+## Code signing policy
+
+**Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).**
+
+* Committers and reviewers: [repository owner and maintainers](https://github.com/derohaze/folio/graphs/contributors).
+* Approvers: [derohaze (repository owner)](https://github.com/derohaze).
+* Full policy: [docs/security/CODE_SIGNING_POLICY.md](docs/security/CODE_SIGNING_POLICY.md).
+* Privacy policy: [docs/security/PRIVACY_POLICY.md](docs/security/PRIVACY_POLICY.md). This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 ## Screenshots
 

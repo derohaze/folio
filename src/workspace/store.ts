@@ -11,6 +11,7 @@ type WorkspaceState = {
   locations: Record<string, string | null>; expanded: string[]; recent: string[];
   sidebarWidth: number; sidebarCollapsed: boolean; view: 'grid' | 'list';
   defaultPdfTemplate: TemplateId;
+  defaultWordTemplate: string; defaultExcelTemplate: string;
   sort: 'name' | 'modified'; filter: 'all' | 'favorites'; sidebarTab: 'folders' | 'tags';
   tag: string | null; search: string; history: LocationHistory;
   setSection: (section: Section) => void;
@@ -24,6 +25,8 @@ type WorkspaceState = {
   addRecent: (id: string) => void;
   setSidebarWidth: (width: number) => void;
   setDefaultPdfTemplate: (template: TemplateId) => void;
+  setDefaultWordTemplate: (template: string) => void;
+  setDefaultExcelTemplate: (template: string) => void;
   toggleSidebar: () => void;
   setView: (view: 'grid' | 'list') => void;
   setSort: (sort: 'name' | 'modified') => void;
@@ -33,11 +36,16 @@ type WorkspaceState = {
   setSearch: (search: string) => void;
 };
 type SavedWorkspace = Pick<WorkspaceState, 'workspaces'|'workspaceId'|'locations'|'expanded'|'recent'|
-  'sidebarWidth'|'sidebarCollapsed'|'view'|'sort'|'sidebarTab'|'defaultPdfTemplate'>;
+  'sidebarWidth'|'sidebarCollapsed'|'view'|'sort'|'sidebarTab'|'defaultPdfTemplate'|'defaultWordTemplate'|'defaultExcelTemplate'>;
+export function workspaceDisplayName(workspace: {id: string; name?: string}, translate: (key: string) => string) {
+  const fallback = translate('My Workspace');
+  if (workspace.id === 'local' && (!workspace.name || workspace.name === 'My Workspace' || workspace.name === fallback)) return fallback;
+  return workspace.name || fallback;
+}
 export const useWorkspace = create<WorkspaceState>()(persist((set, get) => ({
   workspaces: [{id: 'local', name: 'My Workspace'}], workspaceId: 'local', section: 'home',
-  locations: {}, expanded: [], recent: [], sidebarWidth: 232, sidebarCollapsed: false,
-  defaultPdfTemplate: 'mhd',
+  locations: {}, expanded: [], recent: [], sidebarWidth: 212, sidebarCollapsed: false,
+  defaultPdfTemplate: 'mhd', defaultWordTemplate: '', defaultExcelTemplate: '',
   view: 'grid', sort: 'modified', filter: 'all', sidebarTab: 'folders', tag: null, search: '',
   history: {entries: [null], index: 0},
   setSection: section => set({section, search: '', tag: null, filter: 'all'}),
@@ -64,8 +72,10 @@ export const useWorkspace = create<WorkspaceState>()(persist((set, get) => ({
   toggleExpanded: id => set(s => ({expanded: s.expanded.includes(id) ? s.expanded.filter(x => x !== id) : [...s.expanded, id]})),
   expand: ids => set(s => ({expanded: [...new Set([...s.expanded, ...ids])]})),
   addRecent: id => set(s => ({recent: [id, ...s.recent.filter(x => x !== id)].slice(0, 500)})),
-  setSidebarWidth: sidebarWidth => set({sidebarWidth: Math.max(180, Math.min(360, sidebarWidth))}),
+  setSidebarWidth: sidebarWidth => set({sidebarWidth: Math.max(170, Math.min(340, sidebarWidth))}),
   setDefaultPdfTemplate: defaultPdfTemplate => set({defaultPdfTemplate}),
+  setDefaultWordTemplate: defaultWordTemplate => set({defaultWordTemplate}),
+  setDefaultExcelTemplate: defaultExcelTemplate => set({defaultExcelTemplate}),
   toggleSidebar: () => set(s => ({sidebarCollapsed: !s.sidebarCollapsed})),
   setView: view => set({view}), setSort: sort => set({sort}), setFilter: filter => set({filter}),
   setSidebarTab: sidebarTab => set({sidebarTab, tag: null}),
@@ -73,18 +83,22 @@ export const useWorkspace = create<WorkspaceState>()(persist((set, get) => ({
   setSearch: search => set({search, ...(search ? {section: 'home' as const, tag: null} : {})}),
 }), {
   name: 'folio-workspace-ui-v1',
-  version: 1,
+  version: 2,
   migrate: (saved, version) => {
-    const state = saved as SavedWorkspace;
-    if (version < 1) return {...state,
+    let state = saved as SavedWorkspace;
+    if (version < 1) state = {...state,
       defaultPdfTemplate: !state.defaultPdfTemplate || state.defaultPdfTemplate === 'plain' ? 'mhd' : state.defaultPdfTemplate,
       sidebarWidth: !state.sidebarWidth || state.sidebarWidth === 310 ? 232 : Math.max(180, Math.min(360, state.sidebarWidth)),
+    };
+    if (version < 2) state = {...state,
+      sidebarWidth: !state.sidebarWidth || state.sidebarWidth === 232 ? 212 : Math.max(170, Math.min(340, state.sidebarWidth)),
     };
     return state;
   },
   partialize: s => ({workspaces: s.workspaces, workspaceId: s.workspaceId, locations: s.locations,
     expanded: s.expanded, recent: s.recent, sidebarWidth: s.sidebarWidth, sidebarCollapsed: s.sidebarCollapsed,
-    view: s.view, sort: s.sort, sidebarTab: s.sidebarTab, defaultPdfTemplate: s.defaultPdfTemplate}),
+    view: s.view, sort: s.sort, sidebarTab: s.sidebarTab, defaultPdfTemplate: s.defaultPdfTemplate,
+    defaultWordTemplate: s.defaultWordTemplate, defaultExcelTemplate: s.defaultExcelTemplate}),
   merge: (saved, current) => {
     const state = {...current, ...(saved as Partial<WorkspaceState>)};
     const location = state.locations[state.workspaceId] || null;

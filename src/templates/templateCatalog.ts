@@ -1,3 +1,5 @@
+import { packIdentities } from './packTemplates';
+
 // Each design is used by both the PDF renderer and the template library.
 export const templateCatalog = [
   {id: 'mhd', label: 'Report template', kind: 'legacy', accent: '#197c68', font: 'sans'},
@@ -15,6 +17,8 @@ export const templateCatalog = [
   {id: 'editorial', label: 'Editorial Magazine', kind: 'modern', accent: '#9f2d20', secondary: '#d9b36c', ink: '#241a17', icon: 'book', font: 'serif'},
   {id: 'poster', label: 'Poster Bold', kind: 'modern', accent: '#ff5a1f', secondary: '#ffd23f', ink: '#16123f', icon: 'sparkles', font: 'sans'},
   {id: 'swiss', label: 'Swiss Grid', kind: 'modern', accent: '#e11d2e', secondary: '#a1a1aa', ink: '#111113', icon: 'layers', font: 'sans'},
+  ...packIdentities.map(design => ({id: design.id, label: design.label, kind: 'modern' as const, accent: design.accent,
+    secondary: design.secondary, ink: design.ink, icon: design.icon, font: design.font})),
 ] as const;
 
 export type TemplateId = typeof templateCatalog[number]['id'];

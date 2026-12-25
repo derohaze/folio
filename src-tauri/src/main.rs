@@ -1,4 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use aes_gcm::aead::{Aead, KeyInit, Payload};
+use aes_gcm::{Aes256Gcm, Nonce};
+use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
+use rand::RngCore;
 use rusqlite::{params, Connection, OpenFlags};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -9,6 +13,91 @@ use tauri::{Manager, State};
 
 /// One open SQLite connection for the whole app, so every autosave is a single fast write.
 struct Db(Mutex<Connection>);
+
+/// 256-bit key used to encrypt every record before it reaches the SQLite file.
+/// The key lives beside the database in the per-user app data folder and is never written to the database.
+struct Vault(DbKey);
+const ENC_PREFIX: &str = "enc:v1:";
+type DbKey = [u8; 32];
+
+fn hex_encode(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn hex_decode(text: &str) -> Result<Vec<u8>, String> {
+    if text.len() % 2 != 0 { return Err("Invalid key file".into()); }
+    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).map_err(|_| "Invalid key file".into())).collect()
+}
+
+fn load_or_create_key(dir: &std::path::Path) -> Result<DbKey, String> {
+    let path = dir.join("folio.key");
+    if path.is_file() {
+        let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let bytes = hex_decode(raw.trim())?;
+        if bytes.len() == 32 {
+            let mut key = [0u8; 32];
+            key.copy_from_slice(&bytes);
+            return Ok(key);
+        }
+        return Err("The local encryption key file is damaged.".into());
+    }
+    let mut key = [0u8; 32];
+    rand::thread_rng().fill_bytes(&mut key);
+    fs::write(&path, hex_encode(&key)).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
+    }
+    Ok(key)
+}
+
+fn encrypt_record(key: &DbKey, table: &str, id: &str, plaintext: &str) -> Result<String, String> {
+    let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| e.to_string())?;
+    let mut nonce = [0u8; 12];
+    rand::thread_rng().fill_bytes(&mut nonce);
+    // The table and record ID are authenticated, so ciphertext cannot be swapped between records.
+    let aad = format!("{table}:{id}");
+    let sealed = cipher.encrypt(Nonce::from_slice(&nonce), Payload { msg: plaintext.as_bytes(), aad: aad.as_bytes() })
+        .map_err(|_| "Could not encrypt data".to_string())?;
+    let mut out = nonce.to_vec();
+    out.extend_from_slice(&sealed);
+    Ok(format!("{ENC_PREFIX}{}", B64.encode(out)))
+}
+
+fn decrypt_record(key: &DbKey, table: &str, id: &str, stored: &str) -> Result<String, String> {
+    let Some(encoded) = stored.strip_prefix(ENC_PREFIX) else {
+        // Plaintext is only possible for legacy rows or the old-install migration snapshot.
+        return Ok(stored.to_string());
+    };
+    let raw = B64.decode(encoded).map_err(|_| "Stored record is corrupted".to_string())?;
+    if raw.len() < 13 { return Err("Stored record is corrupted".into()); }
+    let (nonce, sealed) = raw.split_at(12);
+    let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| e.to_string())?;
+    let aad = format!("{table}:{id}");
+    let opened = cipher.decrypt(Nonce::from_slice(nonce), Payload { msg: sealed, aad: aad.as_bytes() })
+        .map_err(|_| "Stored record could not be decrypted".to_string())?;
+    String::from_utf8(opened).map_err(|_| "Stored record is corrupted".into())
+}
+
+/// Encrypt any plaintext rows left by older versions, in one transaction.
+fn encrypt_existing(db: &mut Connection, key: &DbKey) -> Result<(), String> {
+    let tx = db.transaction().map_err(|e| e.to_string())?;
+    for table in ["projects", "folders"] {
+        let records: Vec<(String, String)> = {
+            let mut stmt = tx.prepare(&format!("SELECT id, data FROM {table}")).map_err(|e| e.to_string())?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| e.to_string())?;
+            rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?
+        };
+        for (id, data) in records {
+            if data.starts_with(ENC_PREFIX) { continue; }
+            let encrypted = encrypt_record(key, table, &id, &data)?;
+            tx.execute(&format!("UPDATE {table} SET data=?1 WHERE id=?2"), params![encrypted, id]).map_err(|e| e.to_string())?;
+        }
+    }
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(())
+}
 
 // Copy the previous installation's data once after the application ID changes.
 // The original database is left untouched, including any active WAL files.
@@ -40,7 +129,7 @@ fn migrate_previous_install(db: &mut Connection, dir: &std::path::Path) -> Resul
     Ok(())
 }
 
-fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
+fn database(app: &tauri::AppHandle) -> Result<(Connection, DbKey), String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let mut db = Connection::open(dir.join("folio.sqlite3")).map_err(|e| e.to_string())?;
@@ -54,23 +143,31 @@ fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
     )
     .map_err(|e| e.to_string())?;
     migrate_previous_install(&mut db, &dir)?;
-    Ok(db)
+    let key = load_or_create_key(&dir)?;
+    encrypt_existing(&mut db, &key)?;
+    Ok((db, key))
 }
 
 #[tauri::command]
-fn list_projects(db: State<Db>) -> Result<Vec<Value>, String> {
+fn list_projects(db: State<Db>, key: State<Vault>) -> Result<Vec<Value>, String> {
     let db = db.0.lock().map_err(|e| e.to_string())?;
-    let mut stmt = db.prepare("SELECT data FROM projects").map_err(|e| e.to_string())?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0)).map_err(|e| e.to_string())?;
-    rows.map(|r| serde_json::from_str(&r.map_err(|e| e.to_string())?).map_err(|e| e.to_string())).collect()
+    let mut stmt = db.prepare("SELECT id, data FROM projects").map_err(|e| e.to_string())?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).map_err(|e| e.to_string())?;
+    rows.map(|r| {
+        let (id, raw) = r.map_err(|e| e.to_string())?;
+        let plain = decrypt_record(&key.0, "projects", &id, &raw)?;
+        serde_json::from_str(&plain).map_err(|e| e.to_string())
+    }).collect()
 }
 
 #[tauri::command]
-fn save_project(db: State<Db>, project: Value) -> Result<(), String> {
+fn save_project(db: State<Db>, key: State<Vault>, project: Value) -> Result<(), String> {
     let id = project["id"].as_str().ok_or("Missing project ID")?;
+    let plain = project.to_string();
+    let encrypted = encrypt_record(&key.0, "projects", id, &plain)?;
     db.0.lock()
         .map_err(|e| e.to_string())?
-        .execute("INSERT INTO projects(id,data) VALUES (?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data", params![id, project.to_string()])
+        .execute("INSERT INTO projects(id,data) VALUES (?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data", params![id, encrypted])
         .map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -85,37 +182,43 @@ fn delete_project(db: State<Db>, id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn list_folders(db: State<Db>) -> Result<Vec<Value>, String> {
+fn list_folders(db: State<Db>, key: State<Vault>) -> Result<Vec<Value>, String> {
     let db = db.0.lock().map_err(|e| e.to_string())?;
-    let mut stmt = db.prepare("SELECT data FROM folders").map_err(|e| e.to_string())?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0)).map_err(|e| e.to_string())?;
-    rows.map(|r| serde_json::from_str(&r.map_err(|e| e.to_string())?).map_err(|e| e.to_string())).collect()
+    let mut stmt = db.prepare("SELECT id, data FROM folders").map_err(|e| e.to_string())?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).map_err(|e| e.to_string())?;
+    rows.map(|r| {
+        let (id, raw) = r.map_err(|e| e.to_string())?;
+        let plain = decrypt_record(&key.0, "folders", &id, &raw)?;
+        serde_json::from_str(&plain).map_err(|e| e.to_string())
+    }).collect()
 }
 
 #[tauri::command]
-fn save_folder(db: State<Db>, folder: Value) -> Result<(), String> {
+fn save_folder(db: State<Db>, key: State<Vault>, folder: Value) -> Result<(), String> {
     let id = folder["id"].as_str().ok_or("Missing folder ID")?;
     let db = db.0.lock().map_err(|e| e.to_string())?;
     let mut parent = folder["parentId"].as_str().map(str::to_owned);
     let mut seen = std::collections::HashSet::new();
     while let Some(current) = parent {
         if current == id || !seen.insert(current.clone()) { return Err("Invalid folder hierarchy".into()); }
-        let data: String = db.query_row("SELECT data FROM folders WHERE id=?1", params![current], |r| r.get(0)).map_err(|e| e.to_string())?;
+        let raw: String = db.query_row("SELECT data FROM folders WHERE id=?1", params![current], |r| r.get(0)).map_err(|e| e.to_string())?;
+        let data = decrypt_record(&key.0, "folders", &current, &raw)?;
         let value: Value = serde_json::from_str(&data).map_err(|e| e.to_string())?;
         parent = value["parentId"].as_str().map(str::to_owned);
     }
-    db.execute("INSERT INTO folders(id,data) VALUES (?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data", params![id, folder.to_string()]).map_err(|e| e.to_string())?;
+    let encrypted = encrypt_record(&key.0, "folders", id, &folder.to_string())?;
+    db.execute("INSERT INTO folders(id,data) VALUES (?1,?2) ON CONFLICT(id) DO UPDATE SET data=excluded.data", params![id, encrypted]).map_err(|e| e.to_string())?;
     Ok(())
 }
 
 #[tauri::command]
-fn delete_folder(db: State<Db>, id: String) -> Result<(), String> {
+fn delete_folder(db: State<Db>, key: State<Vault>, id: String) -> Result<(), String> {
     let mut db = db.0.lock().map_err(|e| e.to_string())?;
     let tx = db.transaction().map_err(|e| e.to_string())?;
-    let data: String = tx.query_row("SELECT data FROM folders WHERE id=?1", params![id], |r| r.get(0)).map_err(|e| e.to_string())?;
-    let folder: Value = serde_json::from_str(&data).map_err(|e| e.to_string())?;
+    let raw: String = tx.query_row("SELECT data FROM folders WHERE id=?1", params![id], |r| r.get(0)).map_err(|e| e.to_string())?;
+    let folder: Value = serde_json::from_str(&decrypt_record(&key.0, "folders", &id, &raw)?).map_err(|e| e.to_string())?;
     let parent = folder["parentId"].clone();
-    for (table, key) in [("folders", "parentId"), ("projects", "folderId")] {
+    for (table, field) in [("folders", "parentId"), ("projects", "folderId")] {
         let query = format!("SELECT id,data FROM {}", table);
         let records: Vec<(String, String)> = {
             let mut stmt = tx.prepare(&query).map_err(|e| e.to_string())?;
@@ -123,10 +226,12 @@ fn delete_folder(db: State<Db>, id: String) -> Result<(), String> {
             rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?
         };
         for (child_id, raw) in records {
-            let mut value: Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
-            if value[key].as_str() == Some(id.as_str()) {
-                value[key] = parent.clone();
-                tx.execute(&format!("UPDATE {} SET data=?1 WHERE id=?2", table), params![value.to_string(), child_id]).map_err(|e| e.to_string())?;
+            let plain = decrypt_record(&key.0, table, &child_id, &raw)?;
+            let mut value: Value = serde_json::from_str(&plain).map_err(|e| e.to_string())?;
+            if value[field].as_str() == Some(id.as_str()) {
+                value[field] = parent.clone();
+                let encrypted = encrypt_record(&key.0, table, &child_id, &value.to_string())?;
+                tx.execute(&format!("UPDATE {} SET data=?1 WHERE id=?2", table), params![encrypted, child_id]).map_err(|e| e.to_string())?;
             }
         }
     }
@@ -241,8 +346,9 @@ fn write_pdf(path: String, bytes: Vec<u8>) -> Result<(), String> {
 fn main() {
     tauri::Builder::default().plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let db = database(app.handle()).map_err(std::io::Error::other)?;
+            let (db, key) = database(app.handle()).map_err(std::io::Error::other)?;
             app.manage(Db(Mutex::new(db)));
+            app.manage(Vault(key));
             if let Some(window) = app.get_webview_window("main") {
                 if let Some(monitor) = window.current_monitor()? {
                     let scale = monitor.scale_factor();
@@ -289,5 +395,50 @@ mod tests {
         migrate_previous_install(&mut new, &new_dir).unwrap();
         let count: i64 = new.query_row("SELECT COUNT(*) FROM folders", [], |r| r.get(0)).unwrap();
         assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn records_are_encrypted_with_unique_nonces_and_bound_to_their_id() {
+        let key: DbKey = [7u8; 32];
+        let plain = r#"{"title":"سري"}"#;
+        let first = encrypt_record(&key, "projects", "p1", plain).unwrap();
+        let second = encrypt_record(&key, "projects", "p1", plain).unwrap();
+        assert!(first.starts_with(ENC_PREFIX));
+        assert!(!first.contains("سري"));
+        assert_ne!(first, second, "each write must use a fresh nonce");
+        assert_eq!(decrypt_record(&key, "projects", "p1", &first).unwrap(), plain);
+        assert!(decrypt_record(&key, "projects", "p2", &first).is_err(), "ciphertext must not move between records");
+        assert!(decrypt_record(&[8u8; 32], "projects", "p1", &first).is_err(), "a different key must fail");
+    }
+
+    #[test]
+    fn existing_plaintext_rows_are_encrypted_once_and_read_back() {
+        let mut db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE projects (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+                          CREATE TABLE folders (id TEXT PRIMARY KEY, data TEXT NOT NULL);").unwrap();
+        db.execute_batch("INSERT INTO projects VALUES ('p1', '{\"id\":\"p1\",\"title\":\"secret\"}');
+                          INSERT INTO folders VALUES ('f1', '{\"id\":\"f1\",\"name\":\"work\"}');").unwrap();
+        let key: DbKey = [3u8; 32];
+        encrypt_existing(&mut db, &key).unwrap();
+        let stored: String = db.query_row("SELECT data FROM projects WHERE id='p1'", [], |r| r.get(0)).unwrap();
+        assert!(stored.starts_with(ENC_PREFIX));
+        assert!(!stored.contains("secret"));
+        let plain = decrypt_record(&key, "projects", "p1", &stored).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&plain).unwrap()["title"], "secret");
+        // Running the migration again must not double-encrypt anything.
+        encrypt_existing(&mut db, &key).unwrap();
+        let again: String = db.query_row("SELECT data FROM projects WHERE id='p1'", [], |r| r.get(0)).unwrap();
+        assert_eq!(again, stored);
+        let folder: String = db.query_row("SELECT data FROM folders WHERE id='f1'", [], |r| r.get(0)).unwrap();
+        assert_eq!(decrypt_record(&key, "folders", "f1", &folder).unwrap(), "{\"id\":\"f1\",\"name\":\"work\"}");
+    }
+
+    #[test]
+    fn local_key_file_is_created_once_and_reused() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = load_or_create_key(dir.path()).unwrap();
+        let second = load_or_create_key(dir.path()).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(fs::read_to_string(dir.path().join("folio.key")).unwrap().len(), 64);
     }
 }

@@ -6,6 +6,7 @@ import { useI18n } from '../i18n';
 import { Modal } from '../ui/Modal';
 import { Bold, Italic, List, Ordered, Quote, Undo, Redo, Table } from '../ui/icons';
 import { Switch } from '../ui/Switch';
+import { SelectField } from '../ui/SelectField';
 import { useSettings } from '../workspace/settings';
 import type { DocumentProject } from '../templates/report';
 import { PdfBlockAttributes } from './pdfBlockExtension';
@@ -17,7 +18,7 @@ import './block-builder.css';
 function Toolbar({ editor }: { editor: ReturnType<typeof useEditor> | null }) {
   const { t, dir } = useI18n();
   const [tableOpen, setTableOpen] = useState(false);
-  const [rows, setRows] = useState(3), [cols, setCols] = useState(3), [header, setHeader] = useState(true);
+  const [rows, setRows] = useState(3), [cols, setCols] = useState(3), [header, setHeader] = useState(true), [tableError, setTableError] = useState('');
   if (!editor) return null;
   const btn = (label: string, icon: React.ReactNode, action: () => void, active = false) =>
     <button className={'tool ' + (active ? 'active' : '')} data-tip={t(label)} aria-label={t(label)} aria-pressed={active}
@@ -29,13 +30,12 @@ function Toolbar({ editor }: { editor: ReturnType<typeof useEditor> | null }) {
         {btn('Undo', <Undo/>, () => editor.chain().focus().undo().run())}
         {btn('Redo', <Redo/>, () => editor.chain().focus().redo().run())}
       </div><i/>
-      <select className="style-select" dir={dir} aria-label={t('Paragraph style')} value={style} onChange={e => {
-        if (e.target.value === 'p') editor.chain().focus().setParagraph().run();
-        else editor.chain().focus().setHeading({level: Number(e.target.value.slice(1)) as 1|2|3}).run();
-      }}>
-        <option value="p">{t('Normal text')}</option><option value="h1">{t('Heading 1')}</option>
-        <option value="h2">{t('Heading 2')}</option><option value="h3">{t('Heading 3')}</option>
-      </select><i/>
+      <SelectField compact className="style-select" ariaLabel={t('Paragraph style')} value={style}
+        options={[{value: 'p', label: t('Normal text')}, {value: 'h1', label: t('Heading 1')}, {value: 'h2', label: t('Heading 2')}, {value: 'h3', label: t('Heading 3')}]}
+        onChange={value => {
+          if (value === 'p') editor.chain().focus().setParagraph().run();
+          else editor.chain().focus().setHeading({level: Number(value.slice(1)) as 1|2|3}).run();
+        }}/><i/>
       <div className="toolgroup">
         {btn('Bold', <Bold/>, () => editor.chain().focus().toggleBold().run(), editor.isActive('bold'))}
         {btn('Italic', <Italic/>, () => editor.chain().focus().toggleItalic().run(), editor.isActive('italic'))}
@@ -56,9 +56,15 @@ function Toolbar({ editor }: { editor: ReturnType<typeof useEditor> | null }) {
       <button onMouseDown={e => e.preventDefault()} onClick={() => editor.chain().focus().deleteTable().run()}>{t('Delete table')}</button>
     </div>}
     {tableOpen && <Modal title={t('Insert table')} onClose={() => setTableOpen(false)}>
-      <form onSubmit={e => { e.preventDefault(); editor.chain().focus().insertTable({rows, cols, withHeaderRow: header}).run(); setTableOpen(false); }}>
-        <div className="form-grid"><label>{t('Rows')}<input type="number" min={1} max={20} value={rows} onChange={e => setRows(Number(e.target.value))} required/></label>
-          <label>{t('Columns')}<input type="number" min={1} max={12} value={cols} onChange={e => setCols(Number(e.target.value))} required/></label></div>
+      <form noValidate onSubmit={e => {
+        e.preventDefault();
+        if (!Number.isInteger(rows) || rows < 1 || rows > 20) { setTableError(t('Rows must be between 1 and 20.')); return; }
+        if (!Number.isInteger(cols) || cols < 1 || cols > 12) { setTableError(t('Columns must be between 1 and 12.')); return; }
+        editor.chain().focus().insertTable({rows, cols, withHeaderRow: header}).run(); setTableOpen(false); setTableError('');
+      }}>
+        <div className="form-grid"><label>{t('Rows')}<input type="number" min={1} max={20} value={rows} onChange={e => { setRows(Number(e.target.value)); setTableError(''); }}/></label>
+          <label>{t('Columns')}<input type="number" min={1} max={12} value={cols} onChange={e => { setCols(Number(e.target.value)); setTableError(''); }}/></label></div>
+        {tableError && <p className="field-error" role="alert">{tableError}</p>}
         <div className="check-label"><span>{t('Header row')}</span><Switch checked={header} onChange={setHeader} label={t('Header row')}/></div>
         <div className="dialog-actions"><button className="primary" type="submit">{t('Insert')}</button><button className="secondary" type="button" onClick={() => setTableOpen(false)}>{t('Cancel')}</button></div>
       </form>
