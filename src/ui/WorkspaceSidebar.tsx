@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { useI18n } from '../i18n';
 import { Edit, File, Folder, FolderOpen, FolderAdd, Down, Right, Pencil, Trash, Move, Settings, Help } from './icons';
-import plyIcon from '../assets/ply-icon.png';
+import folioIcon from '../assets/folio-icon.png';
 import { brand } from '../brand';
 import type { DocumentProject } from '../templates/report';
 
@@ -111,7 +111,7 @@ export function WorkspaceSidebar(props: Props) {
     </>;
   }
   return <aside className={'sidebar ' + (props.collapsed ? 'sidebar-collapsed' : '')} inert={props.collapsed} aria-label={t('Workspace')}>
-    <div className="brand"><img className="brand-mark" src={plyIcon} alt=""/><strong>{brand.name}</strong></div>
+    <div className="brand"><img className="brand-mark" src={folioIcon} alt=""/><strong>{brand.name}</strong></div>
     <button className="new-project" onClick={() => props.onNewProject(null)}><Edit/> <span>{t('New project')}</span></button>
     <div className="side-section">
       <div className={'section-label ' + (dropTarget === null ? 'drop-target' : '')} {...dropProps(null)}>

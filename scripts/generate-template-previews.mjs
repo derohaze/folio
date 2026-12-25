@@ -15,7 +15,7 @@ globalThis.DOMParser = class {
 const target = process.env.TYPST_BIN ? '' : execFileSync('rustc', ['-vV'], {encoding:'utf8'}).match(/host: (.+)/)?.[1];
 const typst = process.env.TYPST_BIN || resolve('src-tauri/binaries', `typst-${target}${target?.includes('windows') ? '.exe' : ''}`);
 const output = resolve('src/assets/template-previews');
-const temp = await mkdtemp(join(tmpdir(), 'ply-templates-'));
+const temp = await mkdtemp(join(tmpdir(), 'folio-templates-'));
 const vite = await createServer({configFile:false, cacheDir:'node_modules/.vite-template-previews',
   optimizeDeps:{noDiscovery:true, include:[]}, server:{middlewareMode:true, watch:null}, appType:'custom'});
 try {

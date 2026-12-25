@@ -1,3 +1,4 @@
+import '../legacyBrand';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -28,7 +29,7 @@ export const useSettings = create<SettingsState>()(persist((set) => ({
   update: patch => set(patch),
   reset: () => set(defaultPreferences),
 }), {
-  name: 'ply-settings-v1',
+  name: 'folio-settings-v1',
   version: 1,
   partialize: state => ({ accent: state.accent, reduceMotion: state.reduceMotion, editorFontSize: state.editorFontSize,
     spellcheck: state.spellcheck, showWordCount: state.showWordCount, autoOpenPreview: state.autoOpenPreview,

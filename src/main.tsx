@@ -1,3 +1,4 @@
+import './legacyBrand';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { invoke } from '@tauri-apps/api/core';
@@ -88,7 +89,7 @@ function App() {
           }
           localStorage.setItem('folio-workspace-initialized', '1');
         }
-        if (!localStorage.getItem('ply-reference-workspace-v2')) {
+        if (!localStorage.getItem('folio-reference-workspace-v2')) {
           const examples = workspaceExamples();
           const newFolders = examples.folders.filter(f => !dirs.some(existing => existing.id === f.id));
           const newProjects = examples.projects.filter(p => !next.some(existing => existing.id === p.id));
@@ -100,7 +101,7 @@ function App() {
             workspace.setWorkspace('local'); workspace.setView('grid'); workspace.setSidebarTab('folders');
             workspace.expand([referenceFolderId, 'ply-onboarding']); workspace.goFolder(referenceFolderId);
           }
-          localStorage.setItem('ply-reference-workspace-v2', '1');
+          localStorage.setItem('folio-reference-workspace-v2', '1');
         }
         if (!live) return;
         const original = (p: DocumentProject) => p.template === 'mhd' && (p.id === 'mhd-default' || p.id === 'sample-1');

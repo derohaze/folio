@@ -8,6 +8,7 @@ import type { TemplateId } from '../templates/report';
 import { useWorkspace } from '../workspace/store';
 import { useSettings, type AccentId, type EditorFontSize } from '../workspace/settings';
 import { brand } from '../brand';
+import folioWordmark from '../../assets/brand/folio-wordmark-dark.svg';
 import './settings.css';
 
 type PageId = 'general' | 'editor' | 'documents' | 'about';
@@ -16,7 +17,7 @@ const pages: { id: PageId; label: string }[] = [
   { id: 'documents', label: 'Documents' }, { id: 'about', label: 'About' },
 ];
 const accents: { id: AccentId; label: string; color: string }[] = [
-  { id: 'violet', label: 'Violet', color: '#a77aff' }, { id: 'teal', label: 'Teal', color: '#2dd4bf' },
+  { id: 'violet', label: 'Violet', color: '#9989f2' }, { id: 'teal', label: 'Teal', color: '#2dd4bf' },
   { id: 'blue', label: 'Blue', color: '#3b82f6' }, { id: 'rose', label: 'Rose', color: '#f472b6' },
 ];
 const sizes: EditorFontSize[] = ['small', 'medium', 'large'];
@@ -101,6 +102,7 @@ function SettingsPage({ onBack }: { onBack: () => void }) {
               : page === 'documents' ? t('Defaults for new documents and the preview.') : t('Data is stored on this device only.')}</p>
           </header>
           {page === 'about' ? <section className="settings-section">
+            <img className="settings-wordmark" src={folioWordmark} alt={brand.name}/>
             <SettingRow row={{ label: brand.name, description: t('A local workspace for documents, spreadsheets and PDF reports.'), control: <span className="settings-value">{t('Version')} {brand.version}</span> }}/>
             <SettingRow row={{ label: t('Autosave'), description: t('Every change is saved on this device right away.'),
               control: <span className="settings-badge">{t('On')}</span> }}/>

@@ -13,7 +13,7 @@ globalThis.DOMParser = class {
 };
 const target = process.env.TYPST_BIN ? '' : execFileSync('rustc', ['-vV'], {encoding:'utf8'}).match(/host: (.+)/)?.[1];
 const typst = process.env.TYPST_BIN || resolve('src-tauri/binaries', 'typst-' + target + (target?.includes('windows') ? '.exe' : ''));
-const dir = await mkdtemp(join(tmpdir(), 'ply-block-test-'));
+const dir = await mkdtemp(join(tmpdir(), 'folio-block-test-'));
 const vite = await createServer({configFile:false, cacheDir:'node_modules/.vite-block-test',
   optimizeDeps:{noDiscovery:true, include:[]}, server:{middlewareMode:true, watch:null}, appType:'custom'});
 const style = value => ' data-pdf-style="' + JSON.stringify(value).replaceAll('"', '&quot;') + '"';

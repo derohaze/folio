@@ -1,6 +1,6 @@
-; Ply's Windows installer, built on Tauri's NSIS template (MIT/Apache-2.0,
+; Folio's Windows installer, built on Tauri's NSIS template (MIT/Apache-2.0,
 ; Tauri Apps Contributors). The pages and their look live in
-; installer/ply-installer-ui.nsh. Every name, path and file comes from
+; installer/folio-installer-ui.nsh. Every name, path and file comes from
 ; tauri.conf.json (generated from brand.json by scripts/brand.mjs) through the
 ; placeholders below.
 Target {{installer_target}}
@@ -227,16 +227,15 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_LANGDLL_REGISTRY_KEY "${MANUPRODUCTKEY}"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "Installer Language"
 
-; Installer pages (Ply): one modern page to install or update, the progress
-; page and a finish page. Drawn by installer/ply-installer-ui.nsh.
-!define MUI_CUSTOMFUNCTION_GUIINIT PlyGuiInit
+; Installer pages (Folio): one modern page to install or update, the progress
+; page and a finish page. Drawn by installer/folio-installer-ui.nsh.
+!define MUI_CUSTOMFUNCTION_GUIINIT FolioGuiInit
 AutoCloseWindow true
 
 ; 1. Install or update
-Page custom PlyPageMain PlyPageMainLeave
+Page custom FolioPageMain FolioPageMainLeave
 
 ; 2. Start menu folder (only shown when a folder is configured)
-Var AppStartMenuFolder
 !if "${STARTMENUFOLDER}" != ""
   !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
   !define MUI_STARTMENUPAGE_DEFAULTFOLDER "${STARTMENUFOLDER}"
@@ -245,30 +244,30 @@ Var AppStartMenuFolder
 !endif
 !insertmacro MUI_PAGE_STARTMENU Application $AppStartMenuFolder
 
-; 3. Progress (restyled by PlyPageProgress)
-!define MUI_PAGE_CUSTOMFUNCTION_SHOW PlyPageProgress
+; 3. Progress (restyled by FolioPageProgress)
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FolioPageProgress
 !insertmacro MUI_PAGE_INSTFILES
 
 ; 4. Finish
-Page custom PlyPageFinish PlyPageFinishLeave
+Page custom FolioPageFinish FolioPageFinishLeave
 
 Function RunMainBinary
   nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
 FunctionEnd
 
-; Uninstaller pages (Ply): confirm, progress and done.
-!define MUI_CUSTOMFUNCTION_UNGUIINIT un.PlyGuiInit
+; Uninstaller pages (Folio): confirm, progress and done.
+!define MUI_CUSTOMFUNCTION_UNGUIINIT un.FolioGuiInit
 Var DeleteAppDataCheckboxState
 
 ; 1. Confirm uninstall
-UninstPage custom un.PlyPageConfirm un.PlyPageConfirmLeave
+UninstPage custom un.FolioPageConfirm un.FolioPageConfirmLeave
 
 ; 2. Uninstalling (restyled)
-!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.PlyPageProgress
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.FolioPageProgress
 !insertmacro MUI_UNPAGE_INSTFILES
 
 ; 3. Done
-UninstPage custom un.PlyPageDone
+UninstPage custom un.FolioPageDone
 
 ;Languages
 {{#each languages}}
@@ -279,8 +278,8 @@ UninstPage custom un.PlyPageDone
   !include "{{this}}"
 {{/each}}
 
-; Ply's own pages and words (installer/ply-installer-ui.nsh).
-!include "${TAURIDIR}\installer\ply-installer-ui.nsh"
+; Folio's own pages and words (installer/folio-installer-ui.nsh).
+!include "${TAURIDIR}\installer\folio-installer-ui.nsh"
 
 Function .onInit
   ${GetParameters} $InstallerArgs
@@ -304,8 +303,8 @@ Function .onInit
   !endif
 
   !insertmacro SetContext
-  !insertmacro PlyDetectState
-  !insertmacro PlyExtractFonts
+  !insertmacro FolioDetectState
+  !insertmacro FolioExtractFonts
 
   ${If} $INSTDIR != "${PLACEHOLDER_INSTALL_DIR}"
     ; Remember the install dir passed with `/D=`,
@@ -476,7 +475,7 @@ FunctionEnd
 
 Function un.onInit
   !insertmacro SetContext
-  !insertmacro PlyExtractFonts
+  !insertmacro FolioExtractFonts
 
   !if "${INSTALLMODE}" == "both"
     !insertmacro MULTIUSER_UNINIT

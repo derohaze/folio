@@ -5,7 +5,7 @@ import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
 // editor palette and the editable preview.
 export type PdfBlockId = 'title' | 'heading' | 'text' | 'table' | 'list' | 'quote' | 'break' | 'image';
 export type PdfBlockDrag = { kind: 'insert'; id: PdfBlockId } | { kind: 'move'; pos: number };
-export const PDF_BLOCK_MIME = 'application/x-ply-pdf-block';
+export const PDF_BLOCK_MIME = 'application/x-folio-pdf-block';
 const empty: JSONContent = { type: 'paragraph' };
 
 export function pdfBlockContent(id: Exclude<PdfBlockId, 'image'>): JSONContent {

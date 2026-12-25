@@ -1,4 +1,4 @@
-; Ply's installer and uninstaller pages: a dark page in Ply's palette with the
+; Folio's installer and uninstaller pages: a dark page in Folio's palette with the
 ; app logo, drawn with nsDialogs + GDI instead of the classic wizard.
 ; Installer: install or update, progress, finish.
 ; Uninstaller: confirm, progress, done.
@@ -9,36 +9,36 @@
 !include WinMessages.nsh
 
 ; ---- Strings (English; add another language above each group to translate) ---
-LangString PlyTagline ${LANG_ENGLISH} "A calm, local workspace for your documents."
-LangString PlyVersion ${LANG_ENGLISH} "Version ${VERSION}"
-LangString PlyUpdateNote ${LANG_ENGLISH} "Version ${VERSION} - updates the copy already on this PC"
-LangString PlyInstall ${LANG_ENGLISH} "Install"
-LangString PlyUpdate ${LANG_ENGLISH} "Update"
-LangString PlyInstalling ${LANG_ENGLISH} "Installing ${PRODUCTNAME}"
-LangString PlyUpdating ${LANG_ENGLISH} "Updating ${PRODUCTNAME}"
-LangString PlyReady ${LANG_ENGLISH} "${PRODUCTNAME} is ready"
-LangString PlyReadyText ${LANG_ENGLISH} "Write straight away. Everything you make stays on this device."
-LangString PlyDesktopShortcut ${LANG_ENGLISH} "Create a desktop shortcut"
-LangString PlyOpen ${LANG_ENGLISH} "Open ${PRODUCTNAME}"
-LangString PlyClose ${LANG_ENGLISH} "Close"
-LangString PlyChange ${LANG_ENGLISH} "Change"
-LangString PlyChooseFolder ${LANG_ENGLISH} "Choose where to install ${PRODUCTNAME}"
-LangString PlyUninstallTitle ${LANG_ENGLISH} "Remove ${PRODUCTNAME}?"
-LangString PlyUninstallText ${LANG_ENGLISH} "The app is removed from this PC. Your documents stay unless you tick the box below."
-LangString PlyDeleteData ${LANG_ENGLISH} "Also delete my documents and settings"
-LangString PlyUninstall ${LANG_ENGLISH} "Uninstall"
-LangString PlyCancel ${LANG_ENGLISH} "Cancel"
-LangString PlyUninstalling ${LANG_ENGLISH} "Removing ${PRODUCTNAME}"
-LangString PlyRemoved ${LANG_ENGLISH} "${PRODUCTNAME} was removed"
-LangString PlyRemovedText ${LANG_ENGLISH} "Your documents are still on this device."
+LangString FolioTagline ${LANG_ENGLISH} "A calm, local workspace for your documents."
+LangString FolioVersion ${LANG_ENGLISH} "Version ${VERSION}"
+LangString FolioUpdateNote ${LANG_ENGLISH} "Version ${VERSION} - updates the copy already on this PC"
+LangString FolioInstall ${LANG_ENGLISH} "Install"
+LangString FolioUpdate ${LANG_ENGLISH} "Update"
+LangString FolioInstalling ${LANG_ENGLISH} "Installing ${PRODUCTNAME}"
+LangString FolioUpdating ${LANG_ENGLISH} "Updating ${PRODUCTNAME}"
+LangString FolioReady ${LANG_ENGLISH} "${PRODUCTNAME} is ready"
+LangString FolioReadyText ${LANG_ENGLISH} "Write straight away. Everything you make stays on this device."
+LangString FolioDesktopShortcut ${LANG_ENGLISH} "Create a desktop shortcut"
+LangString FolioOpen ${LANG_ENGLISH} "Open ${PRODUCTNAME}"
+LangString FolioClose ${LANG_ENGLISH} "Close"
+LangString FolioChange ${LANG_ENGLISH} "Change"
+LangString FolioChooseFolder ${LANG_ENGLISH} "Choose where to install ${PRODUCTNAME}"
+LangString FolioUninstallTitle ${LANG_ENGLISH} "Remove ${PRODUCTNAME}?"
+LangString FolioUninstallText ${LANG_ENGLISH} "The app is removed from this PC. Your documents stay unless you tick the box below."
+LangString FolioDeleteData ${LANG_ENGLISH} "Also delete my documents and settings"
+LangString FolioUninstall ${LANG_ENGLISH} "Uninstall"
+LangString FolioCancel ${LANG_ENGLISH} "Cancel"
+LangString FolioUninstalling ${LANG_ENGLISH} "Removing ${PRODUCTNAME}"
+LangString FolioRemoved ${LANG_ENGLISH} "${PRODUCTNAME} was removed"
+LangString FolioRemovedText ${LANG_ENGLISH} "Your documents are still on this device."
 
 ; ---- Styles (combined here because System::Call cannot OR them) -------------
-!define PLY_CENTER 0x50000181 ; WS_CHILD | WS_VISIBLE | SS_CENTER | SS_NOTIFY | SS_NOPREFIX
-!define PLY_LABEL 0x50000180  ; WS_CHILD | WS_VISIBLE | SS_NOTIFY | SS_NOPREFIX
-!define PLY_PATH 0x50008180   ; ... | SS_PATHELLIPSIS
-!define PLY_BUTTON 0x50018080 ; WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_BITMAP | BS_FLAT
-!define PLY_ICON 0x50000043   ; WS_CHILD | WS_VISIBLE | SS_ICON | SS_REALSIZECONTROL
-!define PLY_CHECK 0x50010003  ; WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX
+!define FOLIO_CENTER 0x50000181 ; WS_CHILD | WS_VISIBLE | SS_CENTER | SS_NOTIFY | SS_NOPREFIX
+!define FOLIO_LABEL 0x50000180  ; WS_CHILD | WS_VISIBLE | SS_NOTIFY | SS_NOPREFIX
+!define FOLIO_PATH 0x50008180   ; ... | SS_PATHELLIPSIS
+!define FOLIO_BUTTON 0x50018080 ; WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_BITMAP | BS_FLAT
+!define FOLIO_ICON 0x50000043   ; WS_CHILD | WS_VISIBLE | SS_ICON | SS_REALSIZECONTROL
+!define FOLIO_CHECK 0x50010003  ; WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX
 !define /ifndef SS_CENTER 0x1
 !define /ifndef SS_PATHELLIPSIS 0x8000
 !define /ifndef STM_SETICON 0x170
@@ -49,68 +49,68 @@ LangString PlyRemovedText ${LANG_ENGLISH} "Your documents are still on this devi
 !define /ifndef GWL_STYLE -16
 !define /ifndef GWL_EXSTYLE -20
 
-; ---- Palette (Ply's dark theme) ---------------------------------------------
+; ---- Palette (Folio's dark theme) ---------------------------------------------
 ; SetCtlColors takes RGB hex; GDI drawing needs COLORREF, converted below.
-!define PLY_BG 141414
-!define PLY_INK F2F2F6
-!define PLY_INK2 B4B4C0
-!define PLY_INK3 7E7E8C
-!define PLY_ACCENT A77AFF
-!define PLY_ON_ACCENT 1A1026
-!define PLY_TRACK 2A2A32
+!define FOLIO_BG 15141C
+!define FOLIO_INK F2F2F6
+!define FOLIO_INK2 B4B4C0
+!define FOLIO_INK3 7E7E8C
+!define FOLIO_ACCENT 9989F2
+!define FOLIO_ON_ACCENT 15141C
+!define FOLIO_TRACK 2A2A32
 
-!macro PlyPaint HWND ROLE
-  !insertmacro PlyPaint_${ROLE} ${HWND}
+!macro FolioPaint HWND ROLE
+  !insertmacro FolioPaint_${ROLE} ${HWND}
 !macroend
-!macro PlyPaint_page HWND
-  SetCtlColors ${HWND} PLY_INK PLY_BG
+!macro FolioPaint_page HWND
+  SetCtlColors ${HWND} "${FOLIO_INK}" "${FOLIO_BG}"
 !macroend
-!macro PlyPaint_ink HWND
-  SetCtlColors ${HWND} PLY_INK PLY_BG
+!macro FolioPaint_ink HWND
+  SetCtlColors ${HWND} "${FOLIO_INK}" "${FOLIO_BG}"
 !macroend
-!macro PlyPaint_ink2 HWND
-  SetCtlColors ${HWND} PLY_INK2 PLY_BG
+!macro FolioPaint_ink2 HWND
+  SetCtlColors ${HWND} "${FOLIO_INK2}" "${FOLIO_BG}"
 !macroend
-!macro PlyPaint_ink3 HWND
-  SetCtlColors ${HWND} PLY_INK3 PLY_BG
+!macro FolioPaint_ink3 HWND
+  SetCtlColors ${HWND} "${FOLIO_INK3}" "${FOLIO_BG}"
 !macroend
-!macro PlyPaint_link HWND
-  SetCtlColors ${HWND} PLY_ACCENT PLY_BG
+!macro FolioPaint_link HWND
+  SetCtlColors ${HWND} "${FOLIO_ACCENT}" "${FOLIO_BG}"
 !macroend
 
-Var PlyDpi
-Var PlyWidth ; page size at 96 DPI
-Var PlyHeight
-Var PlyInner ; page width less side margins
-Var PlyClientWidth
-Var PlyClientHeight
-Var PlyBgRef ; palette as COLORREF (0x00BBGGRR) for GDI
-Var PlyAccentRef
-Var PlyOnAccentRef
-Var PlyTrackRef
-Var PlyInk3Ref
-Var PlyHoverRef
-Var PlyPressedRef
-Var PlyFontHero
-Var PlyFontTitle
-Var PlyFontBody
-Var PlyFontSmall
-Var PlyFontButton
-Var PlyCheckBox
-Var PlyButtonBitmap
-Var PlyMainButton
-Var PlyButtonState
-Var PlyUpdating ; 1 when a copy is already installed
-Var PlyLaunchApp
-Var PlyLocationText
+Var FolioDpi
+Var FolioWidth ; page size at 96 DPI
+Var FolioHeight
+Var FolioInner ; page width less side margins
+Var FolioClientWidth
+Var FolioClientHeight
+Var FolioBgRef ; palette as COLORREF (0x00BBGGRR) for GDI
+Var FolioAccentRef
+Var FolioOnAccentRef
+Var FolioTrackRef
+Var FolioInk3Ref
+Var FolioHoverRef
+Var FolioPressedRef
+Var FolioFontHero
+Var FolioFontTitle
+Var FolioFontBody
+Var FolioFontSmall
+Var FolioFontButton
+Var FolioCheckBox
+Var FolioButtonBitmap
+Var FolioMainButton
+Var FolioButtonState
+Var FolioUpdating ; 1 when a copy is already installed
+Var FolioLaunchApp
+Var FolioLocationText
 
-!macro PlyScale VAR VALUE
-  IntOp ${VAR} ${VALUE} * $PlyDpi
+!macro FolioScale VAR VALUE
+  IntOp ${VAR} ${VALUE} * $FolioDpi
   IntOp ${VAR} ${VAR} / 96
 !macroend
 
 ; RRGGBB to a COLORREF (0x00BBGGRR).
-!macro PlyColorRef VAR HEX
+!macro FolioColorRef VAR HEX
   IntOp $R8 0x${HEX} + 0
   IntOp $R9 $R8 & 0xFF
   IntOp $R9 $R9 << 16
@@ -121,30 +121,21 @@ Var PlyLocationText
 !macroend
 
 ; A font PX pixels high (at 96 DPI) in the app's typeface.
-!macro PlyFont VAR PX WEIGHT
-  !insertmacro PlyScale $R0 ${PX}
+!macro FolioFont VAR PX WEIGHT
+  !insertmacro FolioScale $R0 ${PX}
   IntOp $R0 0 - $R0
   System::Call 'gdi32::CreateFontW(i R0, i 0, i 0, i 0, i ${WEIGHT}, i 0, i 0, i 0, i 1, i 0, i 0, i 5, i 0, w "IBM Plex Sans Arabic") p .s'
   Pop ${VAR}
 !macroend
 
-; Calls one of the shared functions in the installer's or uninstaller's copy.
-!macro PlyCall NAME
-  !ifdef __UNINSTALL__
-    Call un.${NAME}
-  !else
-    Call ${NAME}
-  !endif
-!macroend
-
 ; ---- Controls -----------------------------------------------------------------
 ; OUT = a control at X, Y, W x H (pixels at 96 DPI). PARENT "dialog" puts it on
 ; the current nsDialogs page; a window handle puts it on that window.
-!macro PlyControl OUT PARENT CLASS STYLE EXSTYLE X Y W H TEXT FONT
-  !insertmacro PlyScale $R1 ${X}
-  !insertmacro PlyScale $R2 ${Y}
-  !insertmacro PlyScale $R3 ${W}
-  !insertmacro PlyScale $R4 ${H}
+!macro FolioControl OUT PARENT CLASS STYLE EXSTYLE X Y W H TEXT FONT
+  !insertmacro FolioScale $R1 ${X}
+  !insertmacro FolioScale $R2 ${Y}
+  !insertmacro FolioScale $R3 ${W}
+  !insertmacro FolioScale $R4 ${H}
   !if "${PARENT}" == "dialog"
     nsDialogs::CreateControl ${CLASS} ${STYLE} ${EXSTYLE} $R1 $R2 $R3 $R4 "${TEXT}"
   !else
@@ -157,7 +148,7 @@ Var PlyLocationText
 !macroend
 
 ; OUT = the width of TEXT in FONT, in pixels at 96 DPI.
-!macro PlyTextWidth OUT TEXT FONT
+!macro FolioTextWidth OUT TEXT FONT
   System::Call 'user32::GetDC(p 0) p .R7'
   System::Call 'gdi32::SelectObject(p R7, p ${FONT}) p .R8'
   StrLen $R9 "${TEXT}"
@@ -168,73 +159,69 @@ Var PlyLocationText
   System::Call 'gdi32::SelectObject(p R7, p R8)'
   System::Call 'user32::ReleaseDC(p 0, p R7)'
   IntOp ${OUT} $R9 * 96
-  IntOp ${OUT} ${OUT} / $PlyDpi
+  IntOp ${OUT} ${OUT} / $FolioDpi
 !macroend
 
 ; A line of text centered on the page.
-!macro PlyText OUT PARENT Y H TEXT FONT ROLE
-  !insertmacro PlyControl ${OUT} ${PARENT} STATIC ${PLY_CENTER} 0 24 ${Y} $PlyInner ${H} "${TEXT}" ${FONT}
-  !insertmacro PlyPaint ${OUT} ${ROLE}
+!macro FolioText OUT PARENT Y H TEXT FONT ROLE
+  !insertmacro FolioControl ${OUT} ${PARENT} STATIC ${FOLIO_CENTER} 0 24 ${Y} $FolioInner ${H} "${TEXT}" ${FONT}
+  !insertmacro FolioPaint ${OUT} ${ROLE}
 !macroend
 
 ; A link-colored line of text centered at Y.
-!macro PlyLink OUT Y TEXT
-  !insertmacro PlyTextWidth $R5 "${TEXT}" $PlyFontBody
+!macro FolioLink OUT Y TEXT
+  !insertmacro FolioTextWidth $R5 "${TEXT}" $FolioFontBody
   IntOp $R5 $R5 + 2
-  IntOp $R0 $PlyWidth - $R5
+  IntOp $R0 $FolioWidth - $R5
   IntOp $R0 $R0 / 2
-  !insertmacro PlyControl ${OUT} dialog LINK ${__NSD_Link_STYLE} 0 $R0 ${Y} $R5 22 "${TEXT}" $PlyFontBody
-  !insertmacro PlyPaint ${OUT} link
+  !insertmacro FolioControl ${OUT} dialog LINK ${__NSD_Link_STYLE} 0 $R0 ${Y} $R5 22 "${TEXT}" $FolioFontBody
+  !insertmacro FolioPaint ${OUT} link
 !macroend
 
 ; The main accent button: a native button whose face is a GDI+ rounded bitmap,
 ; so it keeps keyboard focus, hover and pressed feedback.
-!macro PlyButton OUT Y W TEXT ENABLED
-  IntOp $R0 $PlyWidth - ${W}
+!macro FolioButton UN OUT Y W TEXT ENABLED
+  IntOp $R0 $FolioWidth - ${W}
   IntOp $R0 $R0 / 2
-  !insertmacro PlyControl ${OUT} dialog BUTTON ${PLY_BUTTON} 0 $R0 ${Y} ${W} 40 "${TEXT}" $PlyFontButton
+  !insertmacro FolioControl ${OUT} dialog BUTTON ${FOLIO_BUTTON} 0 $R0 ${Y} ${W} 40 "${TEXT}" $FolioFontButton
   EnableWindow ${OUT} ${ENABLED}
-  StrCpy $PlyMainButton ${OUT}
-  StrCpy $PlyButtonState -1
+  StrCpy $FolioMainButton ${OUT}
+  StrCpy $FolioButtonState -1
   Push ${OUT}
   Push "${TEXT}"
   Push ${ENABLED}
-  !insertmacro PlyCall PlyDrawButton
-  !ifdef __UNINSTALL__
-    ${NSD_CreateTimer} un.PlyButtonFeedback 50
-  !else
-    ${NSD_CreateTimer} PlyButtonFeedback 50
-  !endif
+  Call ${UN}FolioDrawButton
+  ${NSD_CreateTimer} ${UN}FolioButtonFeedback 50
 !macroend
 
 ; A check box with its label, centered together at Y; OUT is the box.
-!macro PlyCheck OUT Y TEXT CHECKED
-  !insertmacro PlyTextWidth $R5 "${TEXT}" $PlyFontBody
+!macro FolioCheck UN OUT Y TEXT CHECKED
+  !insertmacro FolioTextWidth $R5 "${TEXT}" $FolioFontBody
   IntOp $R0 $R5 + 24
   IntOp $R5 $R5 + 8
-  IntOp $R0 $PlyWidth - $R0
+  IntOp $R0 $FolioWidth - $R0
   IntOp $R0 $R0 / 2
   IntOp $R6 ${Y} + 2
-  !insertmacro PlyControl ${OUT} dialog BUTTON ${PLY_CHECK} 0 $R0 $R6 16 18 "" 0
-  !insertmacro PlyPaint ${OUT} page
+  !insertmacro FolioControl ${OUT} dialog BUTTON ${FOLIO_CHECK} 0 $R0 $R6 16 18 "" 0
+  !insertmacro FolioPaint ${OUT} page
   System::Call 'uxtheme::SetWindowTheme(p ${OUT}, w "DarkMode_Explorer", p 0)'
   ${If} ${CHECKED} = 1
     SendMessage ${OUT} ${BM_SETCHECK} ${BST_CHECKED} 0
   ${EndIf}
-  StrCpy $PlyCheckBox ${OUT}
+  StrCpy $FolioCheckBox ${OUT}
   IntOp $R0 $R0 + 24
-  !insertmacro PlyControl $R6 dialog STATIC ${PLY_LABEL} 0 $R0 ${Y} $R5 22 "${TEXT}" $PlyFontBody
-  !insertmacro PlyPaint $R6 ink2
-  ${NSD_OnClick} $R6 PlyToggleCheck
+  !insertmacro FolioControl $R6 dialog STATIC ${FOLIO_LABEL} 0 $R0 ${Y} $R5 22 "${TEXT}" $FolioFontBody
+  !insertmacro FolioPaint $R6 ink2
+  ${NSD_OnClick} $R6 ${UN}FolioToggleCheck
 !macroend
 
 ; The app icon, SIZE pixels square (at 96 DPI), centered at Y.
-!macro PlyLogo OUT PARENT Y SIZE
-  IntOp $R0 $PlyWidth - ${SIZE}
+!macro FolioLogo OUT PARENT Y SIZE
+  IntOp $R0 $FolioWidth - ${SIZE}
   IntOp $R0 $R0 / 2
-  !insertmacro PlyControl ${OUT} ${PARENT} STATIC ${PLY_ICON} 0 $R0 ${Y} ${SIZE} ${SIZE} "" 0
-  !insertmacro PlyPaint ${OUT} page
-  !insertmacro PlyScale $R6 ${SIZE}
+  !insertmacro FolioControl ${OUT} ${PARENT} STATIC ${FOLIO_ICON} 0 $R0 ${Y} ${SIZE} ${SIZE} "" 0
+  !insertmacro FolioPaint ${OUT} page
+  !insertmacro FolioScale $R6 ${SIZE}
   System::Call 'kernel32::GetModuleHandleW(p 0) p .R5'
   ; Resource 103 is the (un)installer icon, built from the app's icon.ico.
   System::Call 'user32::LoadImageW(p R5, i 103, i 1, i R6, i R6, i 0) p .R5'
@@ -242,65 +229,65 @@ Var PlyLocationText
 !macroend
 
 ; Installs the app's fonts privately for this process, so the pages use them.
-!macro PlyExtractFonts
+!macro FolioExtractFonts
   InitPluginsDir
-  File "/oname=$PLUGINSDIR\ply-regular.ttf" "${TAURIDIR}\fonts\IBMPlexSansArabic-Regular.ttf"
-  File "/oname=$PLUGINSDIR\ply-bold.ttf" "${TAURIDIR}\fonts\IBMPlexSansArabic-Bold.ttf"
-  System::Call 'gdi32::AddFontResourceExW(w "$PLUGINSDIR\ply-regular.ttf", i 0x10, p 0)'
-  System::Call 'gdi32::AddFontResourceExW(w "$PLUGINSDIR\ply-bold.ttf", i 0x10, p 0)'
+  File "/oname=$PLUGINSDIR\folio-regular.ttf" "${TAURIDIR}\fonts\IBMPlexSansArabic-Regular.ttf"
+  File "/oname=$PLUGINSDIR\folio-bold.ttf" "${TAURIDIR}\fonts\IBMPlexSansArabic-Bold.ttf"
+  System::Call 'gdi32::AddFontResourceExW(w "$PLUGINSDIR\folio-regular.ttf", i 0x10, p 0)'
+  System::Call 'gdi32::AddFontResourceExW(w "$PLUGINSDIR\folio-bold.ttf", i 0x10, p 0)'
 !macroend
 
 ; Remembers whether an earlier copy is installed (in-place upgrade).
-!macro PlyDetectState
+!macro FolioDetectState
   ReadRegStr $R0 SHCTX "${UNINSTKEY}" "DisplayVersion"
   ${If} $R0 != ""
-    StrCpy $PlyUpdating 1
+    StrCpy $FolioUpdating 1
   ${Else}
-    StrCpy $PlyUpdating 0
+    StrCpy $FolioUpdating 0
   ${EndIf}
 !macroend
 
 ; ---- Shared functions (built once for the installer, once for the uninstaller) --
 
-!macro PlySharedFunctions UN
+!macro FolioSharedFunctions UN
 
-Function ${UN}PlyLoadTheme
+Function ${UN}FolioLoadTheme
   System::Call 'user32::GetDpiForWindow(p $HWNDPARENT) i .s'
-  Pop $PlyDpi
-  ${If} $PlyDpi < 96
-    StrCpy $PlyDpi 96
+  Pop $FolioDpi
+  ${If} $FolioDpi < 96
+    StrCpy $FolioDpi 96
   ${EndIf}
 
-  !insertmacro PlyColorRef $PlyBgRef ${PLY_BG}
-  !insertmacro PlyColorRef $PlyAccentRef ${PLY_ACCENT}
-  !insertmacro PlyColorRef $PlyOnAccentRef ${PLY_ON_ACCENT}
-  !insertmacro PlyColorRef $PlyTrackRef ${PLY_TRACK}
-  !insertmacro PlyColorRef $PlyInk3Ref ${PLY_INK3}
-  !insertmacro PlyColorRef $PlyHoverRef B78FFF
-  !insertmacro PlyColorRef $PlyPressedRef 9364E8
+  !insertmacro FolioColorRef $FolioBgRef ${FOLIO_BG}
+  !insertmacro FolioColorRef $FolioAccentRef ${FOLIO_ACCENT}
+  !insertmacro FolioColorRef $FolioOnAccentRef ${FOLIO_ON_ACCENT}
+  !insertmacro FolioColorRef $FolioTrackRef ${FOLIO_TRACK}
+  !insertmacro FolioColorRef $FolioInk3Ref ${FOLIO_INK3}
+  !insertmacro FolioColorRef $FolioHoverRef B1A4FF
+  !insertmacro FolioColorRef $FolioPressedRef 6550D9
 
   ; GDI+ draws the button faces (smooth corners).
   System::Call '*(i 1, p 0, i 0, i 0) p .r1'
   System::Call 'gdiplus::GdiplusStartup(*p .r0, p r1, p 0)'
   System::Free $1
 
-  !insertmacro PlyFont $PlyFontHero 32 600
-  !insertmacro PlyFont $PlyFontTitle 24 600
-  !insertmacro PlyFont $PlyFontBody 14 400
-  !insertmacro PlyFont $PlyFontSmall 12 400
-  !insertmacro PlyFont $PlyFontButton 14 600
+  !insertmacro FolioFont $FolioFontHero 32 600
+  !insertmacro FolioFont $FolioFontTitle 24 600
+  !insertmacro FolioFont $FolioFontBody 14 400
+  !insertmacro FolioFont $FolioFontSmall 12 400
+  !insertmacro FolioFont $FolioFontButton 14 600
 FunctionEnd
 
 ; Runs once the main window exists: hides the wizard chrome and the nav
 ; buttons, paints the title bar and gives the page the whole window.
-Function ${UN}PlyGuiInit
-  Call ${UN}PlyLoadTheme
-  !insertmacro PlyPaint $HWNDPARENT page
+Function ${UN}FolioGuiInit
+  Call ${UN}FolioLoadTheme
+  !insertmacro FolioPaint $HWNDPARENT page
 
   ; Windows 11: dark title bar in the page color.
   StrCpy $0 1
   System::Call 'dwmapi::DwmSetWindowAttribute(p $HWNDPARENT, i 20, *i $0, i 4)'
-  System::Call 'dwmapi::DwmSetWindowAttribute(p $HWNDPARENT, i 35, *i $PlyBgRef, i 4)'
+  System::Call 'dwmapi::DwmSetWindowAttribute(p $HWNDPARENT, i 35, *i $FolioBgRef, i 4)'
 
   ; Branding, header and separators (1028, 1034-1039), plus the 1256 footer.
   ${ForEach} $1 1028 1039 + 1
@@ -311,7 +298,7 @@ Function ${UN}PlyGuiInit
   ${Next}
   GetDlgItem $0 $HWNDPARENT 1256
   ShowWindow $0 ${SW_HIDE}
-  Call ${UN}PlyHideButtons
+  Call ${UN}FolioHideButtons
 
   ; One window size for every language, kept centered where NSIS put it.
   System::Call '*(i, i, i, i) p .r1'
@@ -322,8 +309,8 @@ Function ${UN}PlyGuiInit
   System::Free $1
   IntOp $6 $6 - $4
   IntOp $7 $7 - $5
-  !insertmacro PlyScale $8 500
-  !insertmacro PlyScale $9 360
+  !insertmacro FolioScale $8 500
+  !insertmacro FolioScale $9 360
   IntOp $0 $6 - $2
   IntOp $0 $0 + $8
   IntOp $1 $7 - $3
@@ -341,17 +328,17 @@ Function ${UN}PlyGuiInit
   System::Free $1
   GetDlgItem $0 $HWNDPARENT 1018
   System::Call 'user32::SetWindowPos(p r0, p 0, i 0, i 0, i r2, i r3, i 0x14)'
-  StrCpy $PlyClientWidth $2
-  StrCpy $PlyClientHeight $3
-  IntOp $PlyWidth $2 * 96
-  IntOp $PlyWidth $PlyWidth / $PlyDpi
-  IntOp $PlyHeight $3 * 96
-  IntOp $PlyHeight $PlyHeight / $PlyDpi
-  IntOp $PlyInner $PlyWidth - 48
+  StrCpy $FolioClientWidth $2
+  StrCpy $FolioClientHeight $3
+  IntOp $FolioWidth $2 * 96
+  IntOp $FolioWidth $FolioWidth / $FolioDpi
+  IntOp $FolioHeight $3 * 96
+  IntOp $FolioHeight $FolioHeight / $FolioDpi
+  IntOp $FolioInner $FolioWidth - 48
 FunctionEnd
 
 ; The Back, Next and Cancel buttons (3, 1, 2); NSIS shows them again on every page.
-Function ${UN}PlyHideButtons
+Function ${UN}FolioHideButtons
   ${ForEach} $1 1 3 + 1
     GetDlgItem $0 $HWNDPARENT $1
     ShowWindow $0 ${SW_HIDE}
@@ -359,7 +346,7 @@ Function ${UN}PlyHideButtons
 FunctionEnd
 
 ; Native buttons handle input; poll only their visual state.
-Function ${UN}PlyButtonFeedback
+Function ${UN}FolioButtonFeedback
   Push $0
   Push $1
   Push $2
@@ -367,10 +354,10 @@ Function ${UN}PlyButtonFeedback
   Push $4
   Push $5
   Push $6
-  System::Call 'user32::IsWindowEnabled(p $PlyMainButton) i .r0'
+  System::Call 'user32::IsWindowEnabled(p $FolioMainButton) i .r0'
   ${If} $0 <> 0
     StrCpy $0 1
-    SendMessage $PlyMainButton ${BM_GETSTATE} 0 0 $1
+    SendMessage $FolioMainButton ${BM_GETSTATE} 0 0 $1
     IntOp $2 $1 & 8 ; BST_FOCUS
     ${If} $2 <> 0
       IntOp $0 $0 | 2
@@ -384,17 +371,17 @@ Function ${UN}PlyButtonFeedback
     System::Call '*$1(l .r2)'
     System::Call 'user32::WindowFromPoint(l r2) p .r3'
     System::Free $1
-    ${If} $3 = $PlyMainButton
+    ${If} $3 = $FolioMainButton
       IntOp $0 $0 | 4
     ${EndIf}
   ${EndIf}
-  ${If} $0 <> $PlyButtonState
-    StrCpy $PlyButtonState $0
-    System::Call 'user32::GetWindowTextW(p $PlyMainButton, w .r1, i ${NSIS_MAX_STRLEN})'
-    Push $PlyMainButton
+  ${If} $0 <> $FolioButtonState
+    StrCpy $FolioButtonState $0
+    System::Call 'user32::GetWindowTextW(p $FolioMainButton, w .r1, i ${NSIS_MAX_STRLEN})'
+    Push $FolioMainButton
     Push $1
     Push $0
-    Call ${UN}PlyDrawButton
+    Call ${UN}FolioDrawButton
   ${EndIf}
   Pop $6
   Pop $5
@@ -405,15 +392,15 @@ Function ${UN}PlyButtonFeedback
   Pop $0
 FunctionEnd
 
-Function ${UN}PlyReleaseButton
-  ${NSD_KillTimer} ${UN}PlyButtonFeedback
-  System::Call 'gdi32::DeleteObject(p $PlyButtonBitmap)'
-  StrCpy $PlyButtonBitmap 0
-  StrCpy $PlyMainButton 0
+Function ${UN}FolioReleaseButton
+  ${NSD_KillTimer} ${UN}FolioButtonFeedback
+  System::Call 'gdi32::DeleteObject(p $FolioButtonBitmap)'
+  StrCpy $FolioButtonBitmap 0
+  StrCpy $FolioMainButton 0
 FunctionEnd
 
 ; Draws the button bitmap for the native control on the stack.
-Function ${UN}PlyDrawButton
+Function ${UN}FolioDrawButton
   Pop $R9 ; visual state: enabled, focused, hovered, pressed
   Pop $R8 ; text
   Pop $R7 ; control
@@ -429,19 +416,19 @@ Function ${UN}PlyDrawButton
   Push $9
   IntOp $0 $R9 & 1
   ${If} $0 <> 0
-    StrCpy $8 $PlyAccentRef
-    StrCpy $9 $PlyOnAccentRef
+    StrCpy $8 $FolioAccentRef
+    StrCpy $9 $FolioOnAccentRef
     IntOp $0 $R9 & 4
     ${If} $0 <> 0
-      StrCpy $8 $PlyHoverRef
+      StrCpy $8 $FolioHoverRef
     ${EndIf}
     IntOp $0 $R9 & 8
     ${If} $0 <> 0
-      StrCpy $8 $PlyPressedRef
+      StrCpy $8 $FolioPressedRef
     ${EndIf}
   ${Else}
-    StrCpy $8 $PlyTrackRef
-    StrCpy $9 $PlyInk3Ref
+    StrCpy $8 $FolioTrackRef
+    StrCpy $9 $FolioInk3Ref
   ${EndIf}
 
   System::Call '*(i, i, i, i) p .r6'
@@ -458,7 +445,7 @@ Function ${UN}PlyDrawButton
   System::Call 'gdi32::SelectObject(p r1, p r2) p .r3'
 
   ; The page color around the corners.
-  System::Call 'gdi32::CreateSolidBrush(i $PlyBgRef) p .r0'
+  System::Call 'gdi32::CreateSolidBrush(i $FolioBgRef) p .r0'
   System::Call 'user32::FillRect(p r1, p r6, p r0)'
   System::Call 'gdi32::DeleteObject(p r0)'
 
@@ -474,7 +461,7 @@ Function ${UN}PlyDrawButton
   System::Call 'gdiplus::GdipCreateFromHDC(p r1, *p .r0)'
   System::Call 'gdiplus::GdipSetSmoothingMode(p r0, i 4)'
   System::Call 'gdiplus::GdipCreateSolidFill(i r8, *p .r8)'
-  !insertmacro PlyScale $R6 9 ; corner radius
+  !insertmacro FolioScale $R6 9 ; corner radius
   IntOp $R3 $R6 * 2
   IntOp $R4 $4 - $R3
   IntOp $R5 $5 - $R3
@@ -488,14 +475,14 @@ Function ${UN}PlyDrawButton
   System::Call 'gdiplus::GdipDeleteGraphics(p r0)'
 
   ; The label.
-  System::Call 'gdi32::SelectObject(p r1, p $PlyFontButton)'
+  System::Call 'gdi32::SelectObject(p r1, p $FolioFontButton)'
   System::Call 'gdi32::SetBkMode(p r1, i 1)'
   System::Call 'gdi32::SetTextColor(p r1, i r9)'
   System::Call 'user32::DrawTextW(p r1, w R8, i -1, p r6, i 0x25)' ; DT_CENTER | DT_VCENTER | DT_SINGLELINE
 
   IntOp $0 $R9 & 2
   ${If} $0 <> 0
-    !insertmacro PlyScale $0 4
+    !insertmacro FolioScale $0 4
     IntOp $4 $4 - $0
     IntOp $5 $5 - $0
     System::Call '*$6(i r0, i r0, i r4, i r5)'
@@ -506,7 +493,7 @@ Function ${UN}PlyDrawButton
   System::Call 'gdi32::DeleteDC(p r1)'
   System::Free $6
   SendMessage $R7 ${BM_SETIMAGE} 0 $2 $0
-  StrCpy $PlyButtonBitmap $2
+  StrCpy $FolioButtonBitmap $2
   ${If} $0 <> 0
     System::Call 'gdi32::DeleteObject(p r0)'
   ${EndIf}
@@ -523,36 +510,36 @@ Function ${UN}PlyDrawButton
 FunctionEnd
 
 ; Next page (past the last page, the window closes).
-Function ${UN}PlyNext
+Function ${UN}FolioNext
   Pop $0
   SendMessage $HWNDPARENT 0x408 1 0
 FunctionEnd
 
-Function ${UN}PlyToggleCheck
+Function ${UN}FolioToggleCheck
   Pop $0
-  SendMessage $PlyCheckBox ${BM_GETCHECK} 0 0 $0
+  SendMessage $FolioCheckBox ${BM_GETCHECK} 0 0 $0
   ${If} $0 = ${BST_CHECKED}
-    SendMessage $PlyCheckBox ${BM_SETCHECK} ${BST_UNCHECKED} 0
+    SendMessage $FolioCheckBox ${BM_SETCHECK} ${BST_UNCHECKED} 0
   ${Else}
-    SendMessage $PlyCheckBox ${BM_SETCHECK} ${BST_CHECKED} 0
+    SendMessage $FolioCheckBox ${BM_SETCHECK} ${BST_CHECKED} 0
   ${EndIf}
 FunctionEnd
 
 ; Restyles the built-in progress page, with the title on the stack.
-Function ${UN}PlyStyleProgress
+Function ${UN}FolioStyleProgress
   Pop $6
-  Call ${UN}PlyHideButtons
+  Call ${UN}FolioHideButtons
   FindWindow $5 "#32770" "" $HWNDPARENT
-  !insertmacro PlyPaint $5 page
-  System::Call 'user32::SetWindowPos(p r5, p 0, i 0, i 0, i $PlyClientWidth, i $PlyClientHeight, i 0x16)'
+  !insertmacro FolioPaint $5 page
+  System::Call 'user32::SetWindowPos(p r5, p 0, i 0, i 0, i $FolioClientWidth, i $FolioClientHeight, i 0x16)'
   ; The details list and its button stay out of sight.
   GetDlgItem $0 $5 1016
   ShowWindow $0 ${SW_HIDE}
   GetDlgItem $0 $5 1027
   ShowWindow $0 ${SW_HIDE}
 
-  !insertmacro PlyLogo $1 $5 66 64
-  !insertmacro PlyText $1 $5 142 36 "$6" $PlyFontTitle ink
+  !insertmacro FolioLogo $1 $5 66 64
+  !insertmacro FolioText $1 $5 142 36 "$6" $FolioFontTitle ink
 
   ; A thin, flat bar in the accent color.
   GetDlgItem $0 $5 1004
@@ -561,84 +548,84 @@ Function ${UN}PlyStyleProgress
   IntOp $1 $1 | ${PBS_SMOOTH}
   System::Call 'user32::SetWindowLongW(p r0, i ${GWL_STYLE}, i r1)'
   System::Call 'user32::SetWindowLongW(p r0, i ${GWL_EXSTYLE}, i 0)'
-  SendMessage $0 ${PBM_SETBARCOLOR} 0 $PlyAccentRef
-  SendMessage $0 ${PBM_SETBKCOLOR} 0 $PlyTrackRef
-  IntOp $1 $PlyWidth * 15
+  SendMessage $0 ${PBM_SETBARCOLOR} 0 $FolioAccentRef
+  SendMessage $0 ${PBM_SETBKCOLOR} 0 $FolioTrackRef
+  IntOp $1 $FolioWidth * 15
   IntOp $1 $1 / 100
-  IntOp $2 $PlyWidth * 70
+  IntOp $2 $FolioWidth * 70
   IntOp $2 $2 / 100
-  !insertmacro PlyScale $1 $1
-  !insertmacro PlyScale $2 $2
-  !insertmacro PlyScale $3 196
-  !insertmacro PlyScale $4 4
+  !insertmacro FolioScale $1 $1
+  !insertmacro FolioScale $2 $2
+  !insertmacro FolioScale $3 196
+  !insertmacro FolioScale $4 4
   System::Call 'user32::SetWindowPos(p r0, p 0, i r1, i r3, i r2, i r4, i 0x34)'
   ; What it is doing, under the bar.
   GetDlgItem $0 $5 1006
-  SendMessage $0 ${WM_SETFONT} $PlyFontSmall 1
-  !insertmacro PlyPaint $0 ink3
+  SendMessage $0 ${WM_SETFONT} $FolioFontSmall 1
+  !insertmacro FolioPaint $0 ink3
   System::Call 'user32::GetWindowLongW(p r0, i ${GWL_STYLE}) i .r1'
   ; The low five bits are the static's type; keep them, then center and ellipsize.
   IntOp $1 $1 & 0xFFFFFFE0
   IntOp $1 $1 | ${SS_CENTER}
   IntOp $1 $1 | ${SS_PATHELLIPSIS}
   System::Call 'user32::SetWindowLongW(p r0, i ${GWL_STYLE}, i r1)'
-  !insertmacro PlyScale $1 24
-  !insertmacro PlyScale $2 $PlyInner
-  !insertmacro PlyScale $3 212
-  !insertmacro PlyScale $4 20
+  !insertmacro FolioScale $1 24
+  !insertmacro FolioScale $2 $FolioInner
+  !insertmacro FolioScale $3 212
+  !insertmacro FolioScale $4 20
   System::Call 'user32::SetWindowPos(p r0, p 0, i r1, i r3, i r2, i r4, i 0x34)'
 FunctionEnd
 !macroend
-!insertmacro PlySharedFunctions ""
-!insertmacro PlySharedFunctions "un."
+!insertmacro FolioSharedFunctions ""
+!insertmacro FolioSharedFunctions "un."
 
 ; ---- Installer: install or update ----------------------------------------------
 
-Function PlyPageMain
+Function FolioPageMain
   ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
-  !insertmacro PlyDetectState
+  !insertmacro FolioDetectState
   nsDialogs::Create 1018
   Pop $0
-  !insertmacro PlyPaint $0 page
+  !insertmacro FolioPaint $0 page
 
-  !insertmacro PlyLogo $1 dialog 34 64
-  !insertmacro PlyText $1 dialog 108 44 "${PRODUCTNAME}" $PlyFontHero ink
-  !insertmacro PlyText $1 dialog 152 24 "$(PlyTagline)" $PlyFontBody ink2
-  ${If} $PlyUpdating = 1
-    StrCpy $6 "$(PlyUpdate)"
-    StrCpy $7 "$(PlyUpdateNote)"
+  !insertmacro FolioLogo $1 dialog 34 64
+  !insertmacro FolioText $1 dialog 108 44 "${PRODUCTNAME}" $FolioFontHero ink
+  !insertmacro FolioText $1 dialog 152 24 "$(FolioTagline)" $FolioFontBody ink2
+  ${If} $FolioUpdating = 1
+    StrCpy $6 "$(FolioUpdate)"
+    StrCpy $7 "$(FolioUpdateNote)"
   ${Else}
-    StrCpy $6 "$(PlyInstall)"
-    StrCpy $7 "$(PlyVersion)"
+    StrCpy $6 "$(FolioInstall)"
+    StrCpy $7 "$(FolioVersion)"
   ${EndIf}
-  !insertmacro PlyText $1 dialog 194 20 "$7" $PlyFontSmall ink3
-  !insertmacro PlyButton $1 240 176 "$6" 1
-  ${NSD_OnClick} $1 PlyNext
+  !insertmacro FolioText $1 dialog 194 20 "$7" $FolioFontSmall ink3
+  !insertmacro FolioButton "" $1 240 176 "$6" 1
+  ${NSD_OnClick} $1 FolioNext
 
   ; Bottom line: where it goes and, for a new install, a way to change it.
-  IntOp $2 $PlyHeight - 40
-  IntOp $3 $PlyWidth - 116
-  !insertmacro PlyControl $PlyLocationText dialog STATIC ${PLY_PATH} 0 24 $2 $3 20 "$INSTDIR" $PlyFontSmall
-  !insertmacro PlyPaint $PlyLocationText ink3
-  ${If} $PlyUpdating = 0
-    IntOp $3 $PlyWidth - 84
-    !insertmacro PlyControl $1 dialog LINK ${__NSD_Link_STYLE} 0 $3 $2 60 20 "$(PlyChange)" $PlyFontSmall
-    !insertmacro PlyPaint $1 link
-    ${NSD_OnClick} $1 PlyChangeLocation
+  IntOp $2 $FolioHeight - 40
+  IntOp $3 $FolioWidth - 116
+  !insertmacro FolioControl $FolioLocationText dialog STATIC ${FOLIO_PATH} 0 24 $2 $3 20 "$INSTDIR" $FolioFontSmall
+  !insertmacro FolioPaint $FolioLocationText ink3
+  ${If} $FolioUpdating = 0
+    IntOp $3 $FolioWidth - 84
+    !insertmacro FolioControl $1 dialog LINK ${__NSD_Link_STYLE} 0 $3 $2 60 20 "$(FolioChange)" $FolioFontSmall
+    !insertmacro FolioPaint $1 link
+    ${NSD_OnClick} $1 FolioChangeLocation
   ${EndIf}
 
-  Call PlyHideButtons
+  Call FolioHideButtons
   nsDialogs::Show
-  Call PlyReleaseButton
+  Call FolioReleaseButton
 FunctionEnd
 
-Function PlyPageMainLeave
+Function FolioPageMainLeave
   ; Nothing to check; the page only starts the install.
 FunctionEnd
 
-Function PlyChangeLocation
+Function FolioChangeLocation
   Pop $0
-  nsDialogs::SelectFolderDialog "$(PlyChooseFolder)" $INSTDIR
+  nsDialogs::SelectFolderDialog "$(FolioChooseFolder)" $INSTDIR
   Pop $0
   ${If} $0 != error
   ${AndIf} $0 != ""
@@ -654,103 +641,103 @@ Function PlyChangeLocation
       StrCpy $0 "$0\${PRODUCTNAME}"
     ${EndIf}
     StrCpy $INSTDIR $0
-    SendMessage $PlyLocationText ${WM_SETTEXT} 0 "STR:$INSTDIR"
+    SendMessage $FolioLocationText ${WM_SETTEXT} 0 "STR:$INSTDIR"
   ${EndIf}
 FunctionEnd
 
-Function PlyPageProgress
-  ${If} $PlyUpdating = 1
-    Push "$(PlyUpdating)"
+Function FolioPageProgress
+  ${If} $FolioUpdating = 1
+    Push "$(FolioUpdating)"
   ${Else}
-    Push "$(PlyInstalling)"
+    Push "$(FolioInstalling)"
   ${EndIf}
-  Call PlyStyleProgress
+  Call FolioStyleProgress
 FunctionEnd
 
 ; ---- Installer: finish ---------------------------------------------------------
 
-Function PlyPageFinish
+Function FolioPageFinish
   ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
   nsDialogs::Create 1018
   Pop $0
-  !insertmacro PlyPaint $0 page
-  StrCpy $PlyLaunchApp 1
+  !insertmacro FolioPaint $0 page
+  StrCpy $FolioLaunchApp 1
 
-  !insertmacro PlyLogo $1 dialog 34 64
-  !insertmacro PlyText $1 dialog 110 36 "$(PlyReady)" $PlyFontTitle ink
-  !insertmacro PlyText $1 dialog 150 22 "$(PlyReadyText)" $PlyFontBody ink2
+  !insertmacro FolioLogo $1 dialog 34 64
+  !insertmacro FolioText $1 dialog 110 36 "$(FolioReady)" $FolioFontTitle ink
+  !insertmacro FolioText $1 dialog 150 22 "$(FolioReadyText)" $FolioFontBody ink2
   ${If} $UpdateMode = 1
     StrCpy $2 0
   ${Else}
     StrCpy $2 1
   ${EndIf}
-  !insertmacro PlyCheck $1 178 "$(PlyDesktopShortcut)" $2
-  !insertmacro PlyButton $1 224 176 "$(PlyOpen)" 1
-  ${NSD_OnClick} $1 PlyNext
-  !insertmacro PlyLink $1 276 "$(PlyClose)"
-  ${NSD_OnClick} $1 PlyCloseOnly
+  !insertmacro FolioCheck "" $1 178 "$(FolioDesktopShortcut)" $2
+  !insertmacro FolioButton "" $1 224 176 "$(FolioOpen)" 1
+  ${NSD_OnClick} $1 FolioNext
+  !insertmacro FolioLink $1 276 "$(FolioClose)"
+  ${NSD_OnClick} $1 FolioCloseOnly
 
-  Call PlyHideButtons
+  Call FolioHideButtons
   nsDialogs::Show
-  Call PlyReleaseButton
+  Call FolioReleaseButton
 FunctionEnd
 
-Function PlyCloseOnly
+Function FolioCloseOnly
   Pop $0
-  StrCpy $PlyLaunchApp 0
+  StrCpy $FolioLaunchApp 0
   SendMessage $HWNDPARENT 0x408 1 0
 FunctionEnd
 
-Function PlyPageFinishLeave
-  SendMessage $PlyCheckBox ${BM_GETCHECK} 0 0 $0
+Function FolioPageFinishLeave
+  SendMessage $FolioCheckBox ${BM_GETCHECK} 0 0 $0
   ${If} $0 = ${BST_CHECKED}
     Call CreateOrUpdateDesktopShortcut
   ${EndIf}
-  ${If} $PlyLaunchApp = 1
+  ${If} $FolioLaunchApp = 1
     Call RunMainBinary
   ${EndIf}
 FunctionEnd
 
 ; ---- Uninstaller -----------------------------------------------------------------
 
-Function un.PlyPageConfirm
+Function un.FolioPageConfirm
   ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
   nsDialogs::Create 1018
   Pop $0
-  !insertmacro PlyPaint $0 page
+  !insertmacro FolioPaint $0 page
 
-  !insertmacro PlyLogo $1 dialog 34 64
-  !insertmacro PlyText $1 dialog 110 36 "$(PlyUninstallTitle)" $PlyFontTitle ink
-  !insertmacro PlyText $1 dialog 150 42 "$(PlyUninstallText)" $PlyFontBody ink2
-  !insertmacro PlyCheck $1 196 "$(PlyDeleteData)" 0
-  !insertmacro PlyButton $1 236 176 "$(PlyUninstall)" 1
-  ${NSD_OnClick} $1 un.PlyNext
-  !insertmacro PlyLink $1 284 "$(PlyCancel)"
-  ${NSD_OnClick} $1 un.PlyQuit
+  !insertmacro FolioLogo $1 dialog 34 64
+  !insertmacro FolioText $1 dialog 110 36 "$(FolioUninstallTitle)" $FolioFontTitle ink
+  !insertmacro FolioText $1 dialog 150 42 "$(FolioUninstallText)" $FolioFontBody ink2
+  !insertmacro FolioCheck un. $1 196 "$(FolioDeleteData)" 0
+  !insertmacro FolioButton un. $1 236 176 "$(FolioUninstall)" 1
+  ${NSD_OnClick} $1 un.FolioNext
+  !insertmacro FolioLink $1 284 "$(FolioCancel)"
+  ${NSD_OnClick} $1 un.FolioQuit
 
-  Call un.PlyHideButtons
+  Call un.FolioHideButtons
   nsDialogs::Show
-  Call un.PlyReleaseButton
+  Call un.FolioReleaseButton
 FunctionEnd
 
-Function un.PlyPageConfirmLeave
+Function un.FolioPageConfirmLeave
   ; Read by the Uninstall section.
-  SendMessage $PlyCheckBox ${BM_GETCHECK} 0 0 $DeleteAppDataCheckboxState
+  SendMessage $FolioCheckBox ${BM_GETCHECK} 0 0 $DeleteAppDataCheckboxState
   ; Go straight to the done page once the files are gone.
   SetAutoClose true
 FunctionEnd
 
-Function un.PlyQuit
+Function un.FolioQuit
   Pop $0
   Quit
 FunctionEnd
 
-Function un.PlyPageProgress
-  Push "$(PlyUninstalling)"
-  Call un.PlyStyleProgress
+Function un.FolioPageProgress
+  Push "$(FolioUninstalling)"
+  Call un.FolioStyleProgress
 FunctionEnd
 
-Function un.PlyPageDone
+Function un.FolioPageDone
   ${If} $PassiveMode = 1
   ${OrIf} $UpdateMode = 1
     Abort
@@ -758,15 +745,15 @@ Function un.PlyPageDone
 
   nsDialogs::Create 1018
   Pop $0
-  !insertmacro PlyPaint $0 page
+  !insertmacro FolioPaint $0 page
 
-  !insertmacro PlyLogo $1 dialog 34 64
-  !insertmacro PlyText $1 dialog 110 36 "$(PlyRemoved)" $PlyFontTitle ink
-  !insertmacro PlyText $1 dialog 150 22 "$(PlyRemovedText)" $PlyFontBody ink2
-  !insertmacro PlyButton $1 224 176 "$(PlyClose)" 1
-  ${NSD_OnClick} $1 un.PlyNext
+  !insertmacro FolioLogo $1 dialog 34 64
+  !insertmacro FolioText $1 dialog 110 36 "$(FolioRemoved)" $FolioFontTitle ink
+  !insertmacro FolioText $1 dialog 150 22 "$(FolioRemovedText)" $FolioFontBody ink2
+  !insertmacro FolioButton un. $1 224 176 "$(FolioClose)" 1
+  ${NSD_OnClick} $1 un.FolioNext
 
-  Call un.PlyHideButtons
+  Call un.FolioHideButtons
   nsDialogs::Show
-  Call un.PlyReleaseButton
+  Call un.FolioReleaseButton
 FunctionEnd

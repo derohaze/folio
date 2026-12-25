@@ -1,10 +1,10 @@
-# Ply
+# Folio
 
-Ply is a local-first desktop workspace for writing polished documents and exporting them as PDFs. It brings project organization, a block-based editor, reusable report templates, and a live document preview together in one focused app.
+Folio is a local-first desktop workspace for writing polished documents and exporting them as PDFs. It brings project organization, a block-based editor, reusable report templates, and a live document preview together in one focused app.
 
 Built with Tauri 2, Rust, React, TypeScript, Tiptap, and Typst. The interface is available in Arabic and English, and documents stay on your device.
 
-![Ply workspace screenshot](docs/screenshots/workspace.png)
+![Folio workspace screenshot](docs/screenshots/workspace.png)
 
 ## Features
 

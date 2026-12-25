@@ -1,3 +1,4 @@
+import '../legacyBrand';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { TemplateId } from '../templates/report';
@@ -71,7 +72,7 @@ export const useWorkspace = create<WorkspaceState>()(persist((set, get) => ({
   setTag: tag => set({tag, section: 'home', search: ''}),
   setSearch: search => set({search, ...(search ? {section: 'home' as const, tag: null} : {})}),
 }), {
-  name: 'ply-workspace-ui-v1',
+  name: 'folio-workspace-ui-v1',
   version: 1,
   migrate: (saved, version) => {
     const state = saved as SavedWorkspace;

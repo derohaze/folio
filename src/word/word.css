@@ -170,7 +170,7 @@
 .word-editor { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
 .word-toolbar { justify-content: space-between; }
 .word-toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.word-toolbar-note { color: var(--ply-muted, #8b8b93); font-size: 11px; }
+.word-toolbar-note { color: var(--folio-muted, #8b8b93); font-size: 11px; }
 .word-tool-btn { display: inline-flex; align-items: center; gap: 6px; height: 27px; padding: 0 9px; border: 1px solid #3a3a43; border-radius: 6px; background: #26262b; color: #d4d4d8; font-size: 11px; }
 .word-tool-btn:hover { background: #33333a; color: #fff; }
 .word-layout { display: flex; flex: 1; min-height: 0; min-width: 0; }

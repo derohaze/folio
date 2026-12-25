@@ -2,7 +2,7 @@
 
 ## Layout
 
-Use the supplied reference for the title bar, narrow icon rail, recessed workspace sidebar and black content canvas. The title bar shows the Ply mark alone. The sidebar contains search, a folder/tag switch and a keyboard-navigable tree. Folder cards use original layered SVG artwork.
+Use the supplied reference for the title bar, narrow icon rail, recessed workspace sidebar and black content canvas. The title bar shows the Folio mark alone. The sidebar contains search, a folder/tag switch and a keyboard-navigable tree. Folder cards use original layered SVG artwork.
 
 The existing editor and PDF preview remain available by opening a document. The workspace is the initial screen. Keep interface direction separate from document direction.
 

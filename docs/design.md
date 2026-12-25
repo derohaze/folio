@@ -1,4 +1,4 @@
-# Folio Studio — first release
+# Folio — first release
 
 ## Scope
 Local desktop document editor with a project library, rich text, explicit PDF preview and PDF export. Arabic and English are supported. AI, Word and Excel are outside this release.

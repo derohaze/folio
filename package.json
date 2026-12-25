@@ -1,5 +1,5 @@
 {
-  "name": "ply",
+  "name": "folio",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,8 @@
     "test:blocks": "node scripts/test-block-pdf.mjs",
     "desktop": "bun run dev",
     "desktop:raw": "tauri dev",
-    "desktop:build": "node scripts/brand.mjs && tauri build"
+    "desktop:build": "node scripts/brand.mjs && tauri build",
+    "brand:icons": "node scripts/brand-icons.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",

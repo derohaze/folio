@@ -11,7 +11,7 @@
 // text all come from these values at build time.
 // Notes: identifier is the app's unique ID and names the data folder. Changing
 // it starts a fresh data folder; documents in the old folder stay there.
-// The logo files (src/assets/ply-icon.png, src-tauri/icons/) are not generated.
+// Run `npm run brand:icons` to regenerate icons from assets/brand/folio-icon.svg.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

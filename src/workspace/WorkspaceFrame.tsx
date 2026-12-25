@@ -13,7 +13,7 @@ import { useWorkspace, type Section } from './store';
 import { useI18n } from '../i18n';
 import { canMoveFolder, type FolderItem, type ItemRef } from '../ui/WorkspaceSidebar';
 import type { DocumentProject } from '../templates/report';
-import plyIcon from '../assets/ply-icon.png';
+import folioIcon from '../assets/folio-icon.png';
 import { brand } from '../brand';
 
 export type ItemAction = 'rename'|'duplicate'|'favorite'|'trash'|'restore'|'delete'|'tags'|'move';
@@ -45,7 +45,7 @@ export function TitleBar() {
       <button className="window-max" aria-label="Maximize or restore" onClick={() => run('maximize')}><Square size={13}/></button>
       <button className="window-close" aria-label="Close window" onClick={() => run('close')}><X size={16}/></button>
     </div>}
-    <img src={plyIcon} alt={brand.name} draggable={false}/>
+    <img src={folioIcon} alt="" draggable={false}/><span className="titlebar-brand">{brand.name}</span>
   </div>;
 }
 export function ItemContext({item, favorite, trashed, folders, actions, children}: {
@@ -83,18 +83,18 @@ export function ItemContext({item, favorite, trashed, folders, actions, children
   </Context.Root>;
 }
 export function dragItem(e: React.DragEvent, item: ItemRef) {
-  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('application/x-ply-item', JSON.stringify(item));
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('application/x-folio-item', JSON.stringify(item));
 }
 export function acceptDrop(e: React.DragEvent, target: string | null, actions: WorkspaceActions) {
-  if (!Array.from(e.dataTransfer.types).includes('application/x-ply-item')) return;
+  if (!Array.from(e.dataTransfer.types).includes('application/x-folio-item')) return;
   e.preventDefault(); e.stopPropagation();
   try {
-    const item = JSON.parse(e.dataTransfer.getData('application/x-ply-item')) as ItemRef;
+    const item = JSON.parse(e.dataTransfer.getData('application/x-folio-item')) as ItemRef;
     if (item.type === 'folder' || item.type === 'project') actions.item('move', item, target);
   } catch { /* Ignore external data. */ }
 }
 export function allowDrop(e: React.DragEvent) {
-  if (Array.from(e.dataTransfer.types).includes('application/x-ply-item')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+  if (Array.from(e.dataTransfer.types).includes('application/x-folio-item')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
 }
 
 export function WorkspaceFrame({projects, folders, actions, children}: {

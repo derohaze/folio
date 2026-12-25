@@ -126,7 +126,7 @@ function imageFileName(src: string) {
   const mime = dataUrlMime(src);
   const bytes = dataUrlBytes(src);
   if (!mime || mime === 'webp' || !bytes) return null;
-  const name = 'ply-image-' + (imageRegistry.map.size + 1) + (mime === 'png' ? '.png' : '.jpg');
+  const name = 'folio-image-' + (imageRegistry.map.size + 1) + (mime === 'png' ? '.png' : '.jpg');
   imageRegistry.map.set(src, name);
   imageRegistry.assets.push({ name, bytes });
   return name;

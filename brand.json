@@ -1,7 +1,7 @@
 {
-  "name": "Ply",
-  "slug": "ply",
-  "identifier": "studio.folio.desktop",
-  "publisher": "Ply",
+  "name": "Folio",
+  "slug": "folio",
+  "identifier": "com.folio.desktop",
+  "publisher": "Folio",
   "version": "0.1.0"
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Ply",
+  "productName": "Folio",
   "version": "0.1.0",
-  "identifier": "studio.folio.desktop",
+  "identifier": "com.folio.desktop",
   "build": {
     "beforeDevCommand": "bun run dev:web",
     "devUrl": "http://127.0.0.1:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Ply",
+        "title": "Folio",
         "width": 1620,
         "height": 905,
         "minWidth": 960,
@@ -22,7 +22,7 @@
         "resizable": true,
         "decorations": false,
         "theme": "Dark",
-        "backgroundColor": "#181818",
+        "backgroundColor": "#15141c",
         "dragDropEnabled": false
       }
     ],
@@ -35,7 +35,7 @@
     "targets": [
       "nsis"
     ],
-    "publisher": "Ply",
+    "publisher": "Folio",
     "externalBin": [
       "binaries/typst"
     ],
@@ -59,5 +59,5 @@
       }
     }
   },
-  "mainBinaryName": "ply"
+  "mainBinaryName": "folio"
 }

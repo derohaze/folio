@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OpenFlags};
 use serde_json::Value;
 use std::sync::Mutex;
 use std::{fs, path::PathBuf, process::Command};
@@ -8,10 +8,40 @@ use tauri::{Manager, State};
 /// One open SQLite connection for the whole app, so every autosave is a single fast write.
 struct Db(Mutex<Connection>);
 
+// Copy the previous installation's data once after the application ID changes.
+// The original database is left untouched, including any active WAL files.
+fn migrate_previous_install(db: &mut Connection, dir: &std::path::Path) -> Result<(), String> {
+    let Some(parent) = dir.parent() else { return Ok(()); };
+    let previous = parent.join("studio.folio.desktop").join("folio.sqlite3");
+    if !previous.is_file() || previous == dir.join("folio.sqlite3") { return Ok(()); }
+    db.execute_batch("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY);")
+        .map_err(|e| e.to_string())?;
+    let done: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM migrations WHERE name='previous-install')", [], |r| r.get(0))
+        .map_err(|e| e.to_string())?;
+    if done { return Ok(()); }
+    let old = Connection::open_with_flags(previous, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| e.to_string())?;
+    let snapshot = old.unchecked_transaction().map_err(|e| e.to_string())?;
+    let tx = db.transaction().map_err(|e| e.to_string())?;
+    for table in ["projects", "folders"] {
+        let mut read = snapshot.prepare(&format!("SELECT id, data FROM {table}")).map_err(|e| e.to_string())?;
+        let rows = read.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .map_err(|e| e.to_string())?;
+        let mut write = tx.prepare(&format!("INSERT OR IGNORE INTO {table}(id, data) VALUES (?1, ?2)"))
+            .map_err(|e| e.to_string())?;
+        for row in rows {
+            let (id, data) = row.map_err(|e| e.to_string())?;
+            write.execute(params![id, data]).map_err(|e| e.to_string())?;
+        }
+    }
+    tx.execute("INSERT INTO migrations(name) VALUES ('previous-install')", []).map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let db = Connection::open(dir.join("folio.sqlite3")).map_err(|e| e.to_string())?;
+    let mut db = Connection::open(dir.join("folio.sqlite3")).map_err(|e| e.to_string())?;
     // WAL keeps writes fast; FULL sync makes every commit durable if power is cut.
     db.execute_batch(
         "PRAGMA journal_mode=WAL;
@@ -21,6 +51,7 @@ fn database(app: &tauri::AppHandle) -> Result<Connection, String> {
          CREATE TABLE IF NOT EXISTS folders (id TEXT PRIMARY KEY, data TEXT NOT NULL);",
     )
     .map_err(|e| e.to_string())?;
+    migrate_previous_install(&mut db, &dir)?;
     Ok(db)
 }
 
@@ -165,5 +196,36 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![list_projects, save_project, delete_project, list_folders, save_folder, delete_folder, render_pdf, write_pdf])
-        .run(tauri::generate_context!()).expect("error running Ply");
+        .run(tauri::generate_context!()).expect("error running Folio");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn previous_install_is_copied_once_without_overwriting_new_data() {
+        let root = tempfile::tempdir().unwrap();
+        let old_dir = root.path().join("studio.folio.desktop");
+        let new_dir = root.path().join("com.folio.desktop");
+        fs::create_dir_all(&old_dir).unwrap();
+        fs::create_dir_all(&new_dir).unwrap();
+        let schema = "CREATE TABLE projects (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+                      CREATE TABLE folders (id TEXT PRIMARY KEY, data TEXT NOT NULL);";
+        let old = Connection::open(old_dir.join("folio.sqlite3")).unwrap();
+        old.execute_batch(schema).unwrap();
+        old.execute_batch("INSERT INTO projects VALUES ('p', 'old'); INSERT INTO folders VALUES ('f', 'folder');").unwrap();
+        let mut new = Connection::open(new_dir.join("folio.sqlite3")).unwrap();
+        new.execute_batch(schema).unwrap();
+        new.execute_batch("INSERT INTO projects VALUES ('p', 'new');").unwrap();
+        migrate_previous_install(&mut new, &new_dir).unwrap();
+        let project: String = new.query_row("SELECT data FROM projects WHERE id='p'", [], |r| r.get(0)).unwrap();
+        let folder: String = new.query_row("SELECT data FROM folders WHERE id='f'", [], |r| r.get(0)).unwrap();
+        assert_eq!(project, "new");
+        assert_eq!(folder, "folder");
+        new.execute_batch("DELETE FROM folders;").unwrap();
+        migrate_previous_install(&mut new, &new_dir).unwrap();
+        let count: i64 = new.query_row("SELECT COUNT(*) FROM folders", [], |r| r.get(0)).unwrap();
+        assert_eq!(count, 0);
+    }
 }

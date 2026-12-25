@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
-const dir = await mkdtemp(join(tmpdir(), 'ply-office-test-'));
+const dir = await mkdtemp(join(tmpdir(), 'folio-office-test-'));
 const vite = await createServer({ configFile: false, cacheDir: 'node_modules/.vite-office-test',
   optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, watch: null }, appType: 'custom' });
 
